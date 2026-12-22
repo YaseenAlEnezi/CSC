@@ -5,6 +5,7 @@ import { useConnection } from '../../app/connection.jsx'
 import { useNavigation } from '../../app/navigation.jsx'
 import { Button, ConfirmDialog, Dialog, EmptyState, ErrorState, StatusBadge, Table, useToast } from '../../ui/index.js'
 import { DeployView } from './DeployView.jsx'
+import { DiscoverDialog } from './DiscoverDialog.jsx'
 import { GroupForm } from './GroupForm.jsx'
 import { ProjectForm } from './ProjectForm.jsx'
 import { useDeploy } from './useDeploy.js'
@@ -65,7 +66,6 @@ function ProjectsScreen({ server, active }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState(null)
   const [dialog, setDialog] = useState(null)
-  const [importing, setImporting] = useState(false)
 
   const reload = useCallback(async () => {
     try {
@@ -127,19 +127,6 @@ function ProjectsScreen({ server, active }) {
   if (error && !data) return <ErrorState message={error.message} onRetry={reload} />
   if (!data) return <p className="muted">Loading projects…</p>
 
-  const importProjects = () =>
-    attempt(async () => {
-      setImporting(true)
-      try {
-        const result = await call('projects:import', { serverId: server.id })
-        toast.success(`Imported ${result.added}. Already here: ${result.skipped}.`)
-        result.invalid.forEach((message) => toast.error(message))
-        await reload()
-      } finally {
-        setImporting(false)
-      }
-    })
-
   const columns = [
     {
       key: 'name',
@@ -154,6 +141,7 @@ function ProjectsScreen({ server, active }) {
       ),
       searchText: (project) => `${project.name} ${project.folder}`,
     },
+    { key: 'port', header: 'Port' },
     { key: 'branch', header: 'Branch' },
     { key: 'pm2Name', header: 'PM2' },
     {
@@ -224,11 +212,11 @@ function ProjectsScreen({ server, active }) {
       <div className="resource-head">
         <h2>Projects</h2>
         <div className="toolbar">
-          <Button compact onClick={() => setDialog({ kind: 'edit' })}>
-            Add project
+          <Button compact onClick={() => setDialog({ kind: 'discover' })}>
+            Choose from server
           </Button>
-          <Button variant="secondary" compact disabled={importing} onClick={importProjects}>
-            {importing ? 'Importing…' : 'Import from vps-pilot'}
+          <Button variant="secondary" compact onClick={() => setDialog({ kind: 'edit' })}>
+            Add by hand
           </Button>
           <Button variant="secondary" compact disabled={!data.projects.length} onClick={() => setDialog({ kind: 'group' })}>
             New group
@@ -259,9 +247,12 @@ function ProjectsScreen({ server, active }) {
         rows={data.projects}
         rowKey={(project) => project.id}
         searchLabel="Search projects"
-        emptyMessage="No projects yet. Add one, or import them from vps-pilot."
+        emptyMessage="No projects yet. Choose them from the server."
       />
 
+      {dialog?.kind === 'discover' && (
+        <DiscoverDialog serverId={server.id} saved={data.projects} onClose={close} onChanged={reload} />
+      )}
       {dialog?.kind === 'edit' && (
         <ProjectForm
           project={dialog.project}

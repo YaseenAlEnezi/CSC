@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Button } from './Button.jsx'
 
 /** A modal built on <dialog>, which handles focus and the Escape key. */
-export function Dialog({ open, title, onClose, children, actions }) {
+export function Dialog({ open, title, onClose, children, actions, className = '' }) {
   const ref = useRef(null)
   const titleId = useId()
 
@@ -15,7 +15,7 @@ export function Dialog({ open, title, onClose, children, actions }) {
   return (
     <dialog
       ref={ref}
-      className="dialog"
+      className={`dialog ${className}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
         // React passes a nested dialog's Escape up to this one.

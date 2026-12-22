@@ -2,3 +2,8 @@
 .check { margin-bottom: 8px; }
 #project-form { max-height: 60vh; overflow: auto; padding-right: 4px; }
 .history td { font-size: 12px; }
+.discover { width: min(640px, 94vw); }
+.found { max-height: 50vh; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.found label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.found input { margin-top: 2px; }
+.found .about { min-width: 0; overflow-wrap: anywhere; }

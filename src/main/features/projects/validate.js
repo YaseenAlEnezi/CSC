@@ -2,10 +2,10 @@
 // checked here, and quoted again where it is used.
 import { CscError } from '../../../shared/errors.js'
 
-export const TYPES = Object.freeze(['nextjs', 'vite', 'strapi', 'node'])
+export const TYPES = Object.freeze(['nextjs', 'vite', 'strapi', 'node', 'static', 'docker'])
 
-const DOMAIN = /^(_|(\*\.)?[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*)$/
-const PM2_NAME = /^[A-Za-z0-9_][A-Za-z0-9 _.@:-]{0,99}$/
+export const DOMAIN = /^(_|(\*\.)?[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*)$/
+export const PM2_NAME = /^[A-Za-z0-9_][A-Za-z0-9 _.@:-]{0,99}$/
 const BRANCH = /^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$/
 const DATABASE_WORD = /^[A-Za-z0-9_][A-Za-z0-9_.$-]{0,127}$/
 const HOST = /^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,252}$/
@@ -46,11 +46,13 @@ export function projectFields(input = {}) {
   if (!name || name.length > 80) throw invalid('Give the project a name of up to 80 characters.')
   if (!TYPES.includes(input.type)) throw invalid('Choose the type of the project.')
 
-  const pm2Name = text(input.pm2Name)
+  // A project can have several processes, separated by commas, which no name may hold.
+  const names = text(input.pm2Name).split(',').map((each) => each.trim()).filter(Boolean)
   // "all" and a number mean something else to `pm2 restart`.
-  if (pm2Name && (!PM2_NAME.test(pm2Name) || pm2Name === 'all' || /^\d+$/.test(pm2Name))) {
+  if (names.some((each) => !PM2_NAME.test(each) || each === 'all' || /^\d+$/.test(each))) {
     throw invalid('That PM2 name cannot be used. Use letters, digits and - _ .')
   }
+  const pm2Name = names.join(', ')
   const branch = matching(input.branch || 'main', BRANCH, 'That is not a branch name.')
   if (branch.includes('..')) throw invalid('That is not a branch name.')
 
