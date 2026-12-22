@@ -1,0 +1,62 @@
+// Launches the built app, opens every tab and fails on any console error.
+// On Linux without a display, run it under xvfb-run.
+import assert from 'node:assert/strict'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron as electron } from 'playwright'
+
+const data = await mkdtemp(join(tmpdir(), 'csc-smoke-'))
+await writeFile(
+  join(data, 'servers.json'),
+  JSON.stringify([
+    { id: 'demo', name: 'سيرفر التجربة', host: '192.0.2.10', port: 22, username: 'deploy', auth: 'auto' },
+  ]),
+)
+
+// Chromium refuses to sandbox itself as root, as in a container. The app never sets this.
+const args = process.getuid?.() === 0 ? ['--no-sandbox', '--disable-gpu', '.'] : ['.']
+const app = await electron.launch({ args, env: { ...process.env, CSC_USER_DATA: data } })
+const problems = []
+const shot = async (page, name) => {
+  if (process.env.CSC_SCREENSHOTS) {
+    await page.screenshot({ path: join(process.env.CSC_SCREENSHOTS, `${name}.png`) })
+  }
+}
+
+try {
+  const page = await app.firstWindow()
+  page.on('console', (message) => {
+    if (message.type() === 'error' || message.type() === 'warning') problems.push(message.text())
+  })
+  page.on('pageerror', (error) => problems.push(error.message))
+  await page.reload()
+
+  await page.getByRole('heading', { name: 'Servers', level: 1 }).waitFor()
+  await shot(page, 'home')
+
+  await page.getByRole('navigation', { name: 'Servers' }).getByRole('button').click()
+  const tabs = page.getByRole('navigation', { name: 'Server sections' }).getByRole('button')
+  assert.equal(await tabs.count(), 9)
+  for (let index = 0; index < 9; index += 1) {
+    const label = (await tabs.nth(index).innerText()).trim()
+    await tabs.nth(index).click()
+    await page.getByRole('heading', { name: label, level: 2 }).waitFor()
+    if (label === 'Overview') await shot(page, 'server')
+  }
+
+  await page.getByRole('button', { name: 'Connect' }).click()
+  await page.getByText('This part of CSC is not built yet.').waitFor()
+
+  const refused = await page.evaluate(() => window.csc.invoke('shell:run', {}))
+  assert.equal(refused.error.code, 'INVALID_INPUT')
+  const listed = await page.evaluate(() => window.csc.invoke('servers:list'))
+  assert.equal(listed.data.length, 1)
+  assert.equal(await page.evaluate(() => typeof window.require + typeof window.process), 'undefinedundefined')
+
+  assert.deepEqual(problems, [])
+  console.log('Smoke test passed.')
+} finally {
+  await app.close()
+  await rm(data, { recursive: true, force: true })
+}
