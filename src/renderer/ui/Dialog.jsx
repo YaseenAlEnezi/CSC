@@ -1,0 +1,72 @@
+import { useEffect, useId, useRef } from 'react'
+import { Button } from './Button.jsx'
+
+/** A modal built on <dialog>, which handles focus and the Escape key. */
+export function Dialog({ open, title, onClose, children, actions }) {
+  const ref = useRef(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (open && !dialog.open) dialog.showModal()
+    if (!open && dialog.open) dialog.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+    >
+      {open && (
+        <>
+          <h2 id={titleId}>{title}</h2>
+          {children}
+          <div className="dialog-actions">{actions}</div>
+        </>
+      )}
+    </dialog>
+  )
+}
+
+/** Names the server and the target, as every destructive action must. */
+export function ConfirmDialog({
+  open,
+  title,
+  serverName,
+  target,
+  message,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+}) {
+  return (
+    <Dialog
+      open={open}
+      title={title}
+      onClose={onCancel}
+      actions={
+        <>
+          <Button variant="secondary" onClick={onCancel} autoFocus>
+            Cancel
+          </Button>
+          <Button variant="destructive" onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      {message && <p>{message}</p>}
+      <dl className="facts">
+        <dt>Server</dt>
+        <dd dir="auto">{serverName}</dd>
+        <dt>Target</dt>
+        <dd dir="auto">{target}</dd>
+      </dl>
+    </Dialog>
+  )
+}

@@ -1,0 +1,59 @@
+/* Colours from Shellix's Theme.swift. */
+:root {
+  --background: #0f1018;
+  --sidebar: #13141e;
+  --panel: #1a1c29;
+  --raised: #232536;
+  --border: #323549;
+  --accent: #bab3ff;
+  --accent-ink: #1b1538;
+  --text: #f0f1fa;
+  --muted: #aab1c9;
+  --danger: #ffa8b0;
+  --success: #85dbbf;
+  --font: 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, monospace;
+  --radius: 9px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--background); color: var(--text); font: 13px/1.45 var(--font); }
+h1 { font-size: 18px; margin: 0; }
+h2 { font-size: 14px; margin: 0 0 8px; }
+p { margin: 0 0 8px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.muted { color: var(--muted); margin: 0; }
+.danger { color: var(--danger); }
+.row { display: flex; align-items: center; gap: 10px; }
+
+.shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; }
+.sidebar { background: var(--sidebar); border-right: 1px solid var(--border); padding: 12px 8px; overflow: auto; }
+.brand { font-weight: 600; font-size: 16px; color: var(--accent); padding: 0 10px 12px; }
+.server-list { margin-top: 16px; }
+.server-list h2, .server-list p { padding: 0 10px; font-size: 12px; color: var(--muted); }
+.sidebar-item {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 10px;
+  border: 0; border-radius: var(--radius); background: none; color: var(--muted);
+  font: inherit; text-align: start; cursor: pointer;
+}
+.sidebar-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-item:hover, .sidebar-item[aria-current] { background: var(--raised); color: var(--text); }
+
+.content { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.server-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 20px 10px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--border); }
+.tab {
+  display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 0;
+  border-bottom: 2px solid transparent; background: none; color: var(--muted);
+  font: inherit; cursor: pointer;
+}
+.tab:hover { color: var(--text); }
+.tab[aria-current] { color: var(--text); border-bottom-color: var(--accent); }
+.screen { flex: 1; min-height: 0; overflow: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; list-style: none; margin: 0; padding: 0; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+h1, .card [dir], .sidebar-item [dir] { text-align: left; }
