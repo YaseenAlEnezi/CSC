@@ -126,6 +126,33 @@ describe('server operations', () => {
     expect(ssh.disconnect).not.toHaveBeenCalled()
   })
 
+  it('saves a typed password, never returns it, and removes it on null', async () => {
+    const { run, secrets } = await setup()
+    const added = await run('servers:save', { server: { ...WEB, name: 'db' }, password: 's3cret' })
+    expect(JSON.stringify(added)).not.toContain('s3cret')
+    const { id } = added.data
+    expect(await secrets.getSecret(id, 'password')).toBe('s3cret')
+    expect((await run('servers:password-info', { serverId: id })).data).toEqual({ saved: true, canPersist: true })
+
+    await run('servers:save', { server: added.data })
+    expect(await secrets.getSecret(id, 'password')).toBe('s3cret')
+    await run('servers:save', { server: added.data, password: null })
+    expect(await secrets.getSecret(id, 'password')).toBeNull()
+  })
+
+  it('keeps the password typed together with a new address', async () => {
+    const { run, secrets, server } = await setup()
+    await run('servers:save', { server: { ...server, host: '203.0.113.11' }, password: 'next' })
+    expect(await secrets.getSecret(server.id, 'password')).toBe('next')
+  })
+
+  it('refuses a password that is not text, before writing the server', async () => {
+    const { run } = await setup()
+    const result = await run('servers:save', { server: { ...WEB, name: 'db' }, password: 5 })
+    expect(result.error.code).toBe('INVALID_INPUT')
+    expect((await run('servers:list')).data).toHaveLength(1)
+  })
+
   it('removes a deleted server with its secrets', async () => {
     const { run, secrets, ssh, server } = await setup()
     expect(await run('servers:delete', { serverId: server.id })).toEqual({ ok: true, data: undefined })

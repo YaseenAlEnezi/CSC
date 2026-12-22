@@ -1,13 +1,13 @@
-import { useId, useState } from 'react'
-import { validateServer } from '../../../shared/servers.js'
+import { useEffect, useId, useState } from 'react'
+import { ENDPOINT_FIELDS, validateServer } from '../../../shared/servers.js'
 import { call } from '../../app/api.js'
-import { Button, Combobox, ConfirmDialog, Dialog, Input, Select } from '../../ui/index.js'
+import { Button, Combobox, ConfirmDialog, Dialog, Input, Select, useToast } from '../../ui/index.js'
 import { HostKeySettings } from '../connection/index.jsx'
 
 const AUTH_OPTIONS = [
   { value: 'auto', label: 'Automatic (SSH agent, default keys, then ask)' },
   { value: 'key', label: 'Key file' },
-  { value: 'password', label: 'Password (asked when connecting)' },
+  { value: 'password', label: 'Password' },
 ]
 
 const EMPTY = { name: '', host: '', port: '22', username: '', auth: 'auto', keyPath: '', group: '' }
@@ -19,7 +19,33 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [password, setPassword] = useState('')
+  const [removePassword, setRemovePassword] = useState(false)
+  const [stored, setStored] = useState({ saved: false, canPersist: true })
   const formId = useId()
+  const toast = useToast()
+
+  useEffect(() => {
+    let current = true
+    call('servers:password-info', { serverId: server?.id }).then(
+      (info) => current && setStored(info),
+      (failure) => current && setError(failure.message),
+    )
+    return () => {
+      current = false
+    }
+  }, [server?.id])
+
+  // A key file sign-in never uses a password.
+  const usesPassword = form.auth !== 'key'
+  // A saved password belongs to one address, so a new one does not inherit it.
+  const moved =
+    server !== null &&
+    ENDPOINT_FIELDS.some(
+      (field) => String(validateServer(form).value[field] ?? '') !== String(server[field] ?? ''),
+    )
+  const keepable = stored.saved && !moved
+  const removing = keepable && removePassword
 
   // Errors appear after the first attempt to save, then follow what is typed.
   const errors = submitted ? validateServer(form).errors : {}
@@ -46,7 +72,17 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
     setSubmitted(true)
     const { value, errors: found } = validateServer(form)
     if (Object.keys(found).length > 0) return
-    run(async () => onSaved(await call('servers:save', { server: { ...value, id: server?.id } })))
+    run(async () => {
+      let secret
+      if (removing) secret = null
+      else if (usesPassword && password) secret = password
+      const { passwordFailed, ...saved } = await call('servers:save', {
+        server: { ...value, id: server?.id },
+        password: secret,
+      })
+      if (passwordFailed) toast.error('The server was saved, but its password could not be.')
+      await onSaved(saved)
+    })
   }
 
   const chooseKey = () =>
@@ -109,10 +145,41 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
               </Button>
             </div>
           )}
-          <Combobox label="Group (optional)" suggestions={groups} {...bind('group')} />
-          {server && (
+          {usesPassword && (
+            <div className="server-password">
+              <Input
+                label="Password (optional)"
+                type="password"
+                autoComplete="new-password"
+                placeholder={keepable && !removing ? 'Saved. Type to replace it.' : ''}
+                disabled={removing}
+                value={removing ? '' : password}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              {keepable && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setPassword('')
+                    setRemovePassword(!removing)
+                  }}
+                >
+                  {removing ? 'Keep' : 'Remove'}
+                </Button>
+              )}
+            </div>
+          )}
+          {usesPassword && (
             <p className="muted">
-              Changing the host, port, username or key file forgets the saved password.
+              {stored.canPersist
+                ? 'Stored encrypted on this computer. Leave empty to be asked when connecting.'
+                : 'This computer cannot store secrets safely, so it is only kept until CSC closes.'}
+            </p>
+          )}
+          <Combobox label="Group (optional)" suggestions={groups} {...bind('group')} />
+          {moved && stored.saved && (
+            <p className="muted">
+              The host, port, username or key file changed, so the saved password will be forgotten.
             </p>
           )}
           {error && (
