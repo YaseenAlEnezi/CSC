@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { validateServer } from '../../../shared/servers.js'
 import { call } from '../../app/api.js'
-import { Button, ConfirmDialog, Dialog, Input, Select } from '../../ui/index.js'
+import { Button, Combobox, ConfirmDialog, Dialog, Input, Select } from '../../ui/index.js'
 import { HostKeySettings } from '../connection/index.jsx'
 
 const AUTH_OPTIONS = [
@@ -20,7 +20,6 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const formId = useId()
-  const groupsId = useId()
 
   // Errors appear after the first attempt to save, then follow what is typed.
   const errors = submitted ? validateServer(form).errors : {}
@@ -110,12 +109,7 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
               </Button>
             </div>
           )}
-          <Input label="Group (optional)" list={groupsId} {...bind('group')} />
-          <datalist id={groupsId}>
-            {groups.map((group) => (
-              <option key={group} value={group} />
-            ))}
-          </datalist>
+          <Combobox label="Group (optional)" suggestions={groups} {...bind('group')} />
           {server && (
             <p className="muted">
               Changing the host, port, username or key file forgets the saved password.

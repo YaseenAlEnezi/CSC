@@ -339,7 +339,7 @@ function FilesScreen({ server, params, active }) {
 
 function Action({ icon: Icon, label, entry, onClick }) {
   return (
-    <Button variant="quiet" compact title={label} aria-label={`${label} ${entry.name}`} onClick={onClick}>
+    <Button variant="quiet" compact data-tip={label} aria-label={`${label} ${entry.name}`} onClick={onClick}>
       <Icon size={14} aria-hidden />
     </Button>
   )
