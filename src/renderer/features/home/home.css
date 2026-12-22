@@ -1,0 +1,6 @@
+.home-cards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-items: start; }
+.home-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.home-usage { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 10px; margin: 0; }
+.home-usage dt { color: var(--muted); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-usage dd { margin: 0; }
+.home-actions { margin-top: auto; }

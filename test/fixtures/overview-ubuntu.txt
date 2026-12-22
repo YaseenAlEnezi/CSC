@@ -1,0 +1,128 @@
+@@stat1
+cpu  2704 0 1359 59303 188 0 142 79 0 0
+cpu0 611 0 317 14914 58 0 28 19 0 0
+cpu1 767 0 341 14769 35 0 27 17 0 0
+cpu2 723 0 310 14793 59 0 34 23 0 0
+cpu3 602 0 388 14826 34 0 52 18 0 0
+@@clock1
+159.92 593.04
+@@net1
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 147244440   12111    0    0    0     0          0         0 147244440   12111    0    0    0     0       0          0
+  ifb0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  ifb1:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0: 284283511   19870    0    0    0     0          0         0  1430544    9750    0    0    0     0       0          0
+@@tasks1
+1 (systemd) S 0 0 0 0 -1 4194560 5836 37 0 0 15 58 0 0 20 0 52 0 4 70090752 2713 18446744073709551615 1 1 0 0 0 0 0 4096 1256 0 0 0 17 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+1942 (sh) S 1935 1935 1932 0 -1 4194304 126 272 0 0 0 0 0 0 20 0 1 0 15891 2891776 480 18446744073709551615 94420574773248 94420574857245 140736415856176 0 0 0 0 0 65538 1 0 0 17 1 0 0 0 0 0 94420574883280 94420574888480 94421507330048 140736415865039 140736415865957 140736415865957 140736415883244 0
+1943 (python3) S 1 1935 1932 0 -1 4194304 2552 0 109 0 5 1 0 0 20 0 1 0 15891 42909696 4549 18446744073709551615 7766016 31118280 140737044896784 0 0 0 0 16781318 0 1 0 0 17 0 0 0 0 0 0 20971520 31118280 658190336 140737044905032 140737044905060 140737044905060 140737044922337 0
+@@stat2
+cpu  2704 0 1359 59706 188 0 142 80 0 0
+cpu0 611 0 317 15014 58 0 28 19 0 0
+cpu1 767 0 342 14870 35 0 27 17 0 0
+cpu2 723 0 310 14894 59 0 34 23 0 0
+cpu3 602 0 388 14927 34 0 52 19 0 0
+@@clock2
+160.93 597.06
+@@net2
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo: 147244440   12111    0    0    0     0          0         0 147244440   12111    0    0    0     0       0          0
+  ifb0:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  ifb1:       0       0    0    0    0     0          0         0        0       0    0    0    0     0       0          0
+  eth0: 284283511   19870    0    0    0     0          0         0  1430544    9750    0    0    0     0       0          0
+@@tasks2
+1 (systemd) S 0 0 0 0 -1 4194560 5837 37 0 0 15 58 0 0 20 0 52 0 4 70090752 2713 18446744073709551615 1 1 0 0 0 0 0 4096 1256 0 0 0 17 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+1942 (sh) S 1935 1935 1932 0 -1 4194304 128 796 0 0 0 0 1 0 20 0 1 0 15891 2891776 480 18446744073709551615 94420574773248 94420574857245 140736415856176 0 0 0 0 0 65538 1 0 0 17 1 0 0 0 0 0 94420574883280 94420574888480 94421507330048 140736415865039 140736415865957 140736415865957 140736415883244 0
+1943 (python3) S 1 1935 1932 0 -1 4194304 2552 0 109 0 5 1 0 0 20 0 1 0 15891 42909696 4549 18446744073709551615 7766016 31118280 140737044896784 0 0 0 0 16781318 0 1 0 0 17 0 0 0 0 0 0 20971520 31118280 658190336 140737044905032 140737044905060 140737044905060 140737044922337 0
+@@memory
+MemTotal:       16473164 kB
+MemFree:        15937788 kB
+MemAvailable:   16056424 kB
+Buffers:           12952 kB
+Cached:           303576 kB
+SwapCached:            0 kB
+Active:           118080 kB
+Inactive:         251940 kB
+Active(anon):        200 kB
+Inactive(anon):    70608 kB
+Active(file):     117880 kB
+Inactive(file):   181332 kB
+Unevictable:       19728 kB
+Mlocked:           15372 kB
+SwapTotal:             0 kB
+SwapFree:              0 kB
+Zswap:                 0 kB
+Zswapped:              0 kB
+Dirty:                96 kB
+Writeback:             0 kB
+AnonPages:         73300 kB
+Mapped:           188716 kB
+Shmem:             17324 kB
+KReclaimable:      57276 kB
+Slab:              84284 kB
+SReclaimable:      57276 kB
+SUnreclaim:        27008 kB
+KernelStack:        2936 kB
+PageTables:         2980 kB
+SecPageTables:         0 kB
+NFS_Unstable:          0 kB
+Bounce:                0 kB
+WritebackTmp:          0 kB
+CommitLimit:     8236580 kB
+Committed_AS:     794064 kB
+VmallocTotal:   34359738367 kB
+VmallocUsed:       16688 kB
+VmallocChunk:          0 kB
+Percpu:             1104 kB
+AnonHugePages:         0 kB
+ShmemHugePages:        0 kB
+ShmemPmdMapped:        0 kB
+FileHugePages:         0 kB
+FilePmdMapped:         0 kB
+Balloon:               0 kB
+HugePages_Total:       0
+HugePages_Free:        0
+HugePages_Rsvd:        0
+HugePages_Surp:        0
+Hugepagesize:       2048 kB
+Hugetlb:               0 kB
+DirectMap4k:       32768 kB
+DirectMap2M:     2064384 kB
+DirectMap1G:    16777216 kB
+@@load
+0.12 0.07 0.02 1/177 1955
+@@system
+Linux 6.8.0-generic
+vm
+x86_64
+@@os
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+NAME="Ubuntu"
+VERSION_ID="24.04"
+VERSION="24.04.5 LTS (Noble Numbat)"
+VERSION_CODENAME=noble
+ID=ubuntu
+ID_LIKE=debian
+HOME_URL="https://www.ubuntu.com/"
+SUPPORT_URL="https://help.ubuntu.com/"
+BUG_REPORT_URL="https://bugs.launchpad.net/ubuntu/"
+PRIVACY_POLICY_URL="https://www.ubuntu.com/legal/terms-and-policies/privacy-policy"
+UBUNTU_CODENAME=noble
+LOGO=ubuntu-logo
+@@model
+model name	: Intel(R) Xeon(R) Processor @ 2.30GHz
+@@disks
+Filesystem                                                               Type          1024-blocks     Used     Available Capacity Mounted on
+tmpfs                                                                    tmpfs            16473164       20      16473144       1% /dev/shm
+/dev/vda                                                                 ext4            264212084 10244856      61889540      15% /
+tmpfs                                                                    tmpfs             8236580        0       8236580       0% /sys/fs/cgroup
+@@ports
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                           
+tcp   LISTEN 0      5            0.0.0.0:8080       0.0.0.0:*    users:(("python3",pid=1943,fd=3))
+@@self
+1942
+@@ps
+    1 root                             11016 /sbin/init
+ 1943 root                             18276 python3 -m http.server 8080

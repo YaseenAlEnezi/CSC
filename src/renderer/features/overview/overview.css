@@ -1,0 +1,16 @@
+.overview { display: flex; flex-direction: column; gap: 14px; flex: 1; }
+.overview h2 { margin: 0; }
+.overview section { display: flex; flex-direction: column; gap: 8px; }
+.stat-value { font-size: 22px; font-variant-numeric: tabular-nums; }
+.trend { width: 100%; height: 30px; }
+.trend polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.meter { display: flex; align-items: center; gap: 8px; }
+.meter-track { flex: 1; min-width: 60px; height: 6px; background: var(--raised); border-radius: 999px; overflow: hidden; }
+.meter-fill { height: 100%; background: var(--accent); }
+.meter-full { background: var(--danger); }
+.meter-value { min-width: 36px; text-align: end; font-variant-numeric: tabular-nums; }
+.warning { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--danger); }
+.command {
+  display: block; max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 12px var(--mono);
+}
