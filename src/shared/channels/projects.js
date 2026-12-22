@@ -1,3 +1,12 @@
 // Channels of the "projects" feature, named "projects:<operation>".
-export const invoke = []
-export const events = []
+export const invoke = [
+  'projects:list',
+  'projects:save',
+  'projects:delete',
+  'projects:import',
+  'projects:save-group',
+  'projects:delete-group',
+  'projects:deploy',
+  'projects:cancel',
+]
+export const events = ['projects:event']

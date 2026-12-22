@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
+import { call } from '../../app/api.js'
+import { Button, ConfirmDialog, ErrorState, Input, useToast } from '../../ui/index.js'
+
+/**
+ * Edits one site, or makes a new reverse proxy site when `site.isNew` is set.
+ * Saving tests the configuration on the server and undoes the change if it fails.
+ */
+export function SiteEditor({ server, site, onClose }) {
+  const toast = useToast()
+  const [name, setName] = useState(site.name ?? '')
+  const [domain, setDomain] = useState(site.domain ?? '')
+  const [port, setPort] = useState(site.port ? String(site.port) : '')
+  const [content, setContent] = useState(null)
+  const [hash, setHash] = useState(null)
+  const [enable, setEnable] = useState(true)
+  const [loadError, setLoadError] = useState(null)
+  const [error, setError] = useState(null)
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (site.isNew) return
+    call('nginx:read', { serverId: server.id, name: site.name }).then(
+      (file) => {
+        setContent(file.content)
+        setHash(file.hash)
+      },
+      (failure) => setLoadError(failure.message),
+    )
+  }, [server.id, site])
+
+  async function generate(event) {
+    event.preventDefault()
+    try {
+      const made = await call('nginx:template', { serverId: server.id, domain, port: Number(port) })
+      setContent(made.content)
+      setError(null)
+    } catch (failure) {
+      setError(failure.message)
+    }
+  }
+
+  async function save() {
+    setConfirm(false)
+    setBusy(true)
+    setError(null)
+    try {
+      const saved = await call('nginx:write', { serverId: server.id, name, content, hash, enable: site.isNew && enable })
+      toast.success(`${name}: saved.`)
+      if (site.isNew) return onClose()
+      setHash(saved.hash)
+    } catch (failure) {
+      if (failure.code !== 'CANCELLED') setError(failure.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="log-panel">
+      <div className="toolbar">
+        <Button variant="quiet" compact onClick={onClose}>
+          <ArrowLeft size={14} aria-hidden /> Back
+        </Button>
+        <h2 dir="auto">{site.isNew ? 'New reverse proxy site' : site.name}</h2>
+      </div>
+      {loadError && <ErrorState message={loadError} />}
+      {site.isNew && (
+        <form className="site-fields" onSubmit={generate}>
+          <Input label="Site name" value={name} onChange={(event) => setName(event.target.value)} />
+          <Input label="Domain" value={domain} onChange={(event) => setDomain(event.target.value)} />
+          <Input label="App port" inputMode="numeric" value={port} onChange={(event) => setPort(event.target.value)} />
+          <Button type="submit" variant="secondary">
+            {content === null ? 'Create configuration' : 'Create again'}
+          </Button>
+        </form>
+      )}
+      {content !== null && (
+        <>
+          <textarea
+            className="site-text"
+            aria-label="Site configuration"
+            dir="ltr"
+            spellCheck={false}
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+          />
+          <div className="toolbar">
+            {site.isNew && (
+              <label className="row">
+                <input type="checkbox" checked={enable} onChange={(event) => setEnable(event.target.checked)} />
+                Enable it
+              </label>
+            )}
+            <Button disabled={busy || !name} onClick={() => setConfirm(true)}>
+              {busy ? 'Testing…' : 'Save and test'}
+            </Button>
+          </div>
+        </>
+      )}
+      {error && (
+        <pre className="danger site-error" role="alert">
+          {error}
+        </pre>
+      )}
+      <ConfirmDialog
+        open={confirm}
+        title="Save this site?"
+        message="Nginx tests the configuration first. If the test fails, the file stays as it was."
+        confirmLabel="Save"
+        serverName={server.name}
+        target={name}
+        onConfirm={save}
+        onCancel={() => setConfirm(false)}
+      />
+    </div>
+  )
+}

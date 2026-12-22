@@ -75,5 +75,16 @@ export function createSecrets(file, { safeStorage, platform = process.platform }
     })
   }
 
-  return { canPersist, getSecret, saveSecret, deleteSecrets }
+  /** Forgets one secret of a server and keeps the others. */
+  async function deleteSecret(serverId, kind) {
+    memory.get(serverId)?.delete(kind)
+    await store.update((all) => {
+      if (!all[serverId] || !(kind in all[serverId])) return all
+      const rest = { ...all[serverId] }
+      delete rest[kind]
+      return { ...all, [serverId]: rest }
+    })
+  }
+
+  return { canPersist, getSecret, saveSecret, deleteSecret, deleteSecrets }
 }
