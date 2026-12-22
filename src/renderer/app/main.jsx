@@ -7,7 +7,7 @@ import '@fontsource/ibm-plex-sans-arabic/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import './theme.css'
 import '../ui/ui.css'
-import { ToastProvider } from '../ui/index.js'
+import { ToastProvider, TooltipLayer } from '../ui/index.js'
 import { ConnectionProvider } from './connection.jsx'
 import { NavigationProvider } from './navigation.jsx'
 import { ServersProvider } from './servers.jsx'
@@ -23,6 +23,7 @@ createRoot(document.getElementById('root')).render(
           </NavigationProvider>
         </ConnectionProvider>
       </ServersProvider>
+      <TooltipLayer />
     </ToastProvider>
   </StrictMode>,
 )

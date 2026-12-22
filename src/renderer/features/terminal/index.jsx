@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, SquareTerminal, X } from 'lucide-react'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, EmptyState, useToast } from '../../ui/index.js'
+import { Button, EmptyState, Select, useToast } from '../../ui/index.js'
 import { saveSettings, useTerminalSettings } from './settings.js'
 import { TerminalView } from './TerminalView.jsx'
 import { THEMES, themeById } from './themes.js'
@@ -101,18 +101,12 @@ function TerminalScreen({ server, params, active }) {
           <Plus size={15} aria-hidden />
         </Button>
         <div className="terminal-settings">
-          <select
-            className="control"
+          <Select
             aria-label="Terminal theme"
+            options={THEMES.map((theme) => ({ value: theme.id, label: theme.name }))}
             value={themeById(settings.theme).id}
             onChange={(event) => change({ theme: event.target.value })}
-          >
-            {THEMES.map((theme) => (
-              <option key={theme.id} value={theme.id}>
-                {theme.name}
-              </option>
-            ))}
-          </select>
+          />
           <Button
             variant="quiet"
             compact

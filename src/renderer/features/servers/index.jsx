@@ -46,7 +46,7 @@ export function ServerList({ selectedId, onSelect }) {
             variant="quiet"
             compact
             aria-label="Add server"
-            title="Add server"
+            data-tip="Add server"
             onClick={() => setEditing({ server: null })}
           >
             <Plus size={15} aria-hidden />
@@ -55,7 +55,7 @@ export function ServerList({ selectedId, onSelect }) {
             variant="quiet"
             compact
             aria-label="Import from SSH config"
-            title="Import from ~/.ssh/config"
+            data-tip="Import from ~/.ssh/config"
             disabled={importing}
             onClick={importConfig}
           >
@@ -65,7 +65,7 @@ export function ServerList({ selectedId, onSelect }) {
             variant="quiet"
             compact
             aria-label="Edit server"
-            title="Edit the open server"
+            data-tip="Edit the open server"
             disabled={!selected}
             onClick={() => setEditing({ server: selected })}
           >
@@ -99,7 +99,7 @@ export function ServerList({ selectedId, onSelect }) {
                   key={server.id}
                   type="button"
                   className="sidebar-item"
-                  title={`${server.username}@${server.host}:${server.port}`}
+                  data-tip={`${server.username}@${server.host}:${server.port}`}
                   aria-current={server.id === selectedId ? 'page' : undefined}
                   onClick={() => onSelect(server.id)}
                 >

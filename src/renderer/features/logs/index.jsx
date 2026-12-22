@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ScrollText } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, EmptyState, Input, Select } from '../../ui/index.js'
+import { Button, Combobox, EmptyState, Input, Select } from '../../ui/index.js'
 import { LogStream } from './LogStream.jsx'
 import './logs.css'
 
@@ -53,8 +53,9 @@ function LogsScreen({ server, params }) {
 
   function open(event) {
     event.preventDefault()
-    if (type === 'file') return setSource({ type, path: path.trim() })
-    const name = unit.trim()
+    const name = (type === 'file' ? path : unit).trim()
+    if (!name) return
+    if (type === 'file') return setSource({ type, path: name })
     setSource({ type, unit: name.endsWith('.service') ? name : `${name}.service` })
   }
 
@@ -71,19 +72,13 @@ function LogsScreen({ server, params }) {
         />
         {type === 'service' && (
           <div className="log-source-wide">
-            <Input
+            <Combobox
               label="Service"
-              list={`units-${server.id}`}
+              suggestions={units}
               placeholder="nginx.service"
               value={unit}
               onChange={(event) => setUnit(event.target.value)}
-              required
             />
-            <datalist id={`units-${server.id}`}>
-              {units.map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
           </div>
         )}
         {type === 'file' && (
@@ -93,11 +88,14 @@ function LogsScreen({ server, params }) {
               placeholder="/var/log/syslog"
               value={path}
               onChange={(event) => setPath(event.target.value)}
-              required
             />
           </div>
         )}
-        {(type === 'service' || type === 'file') && <Button type="submit">Show</Button>}
+        {(type === 'service' || type === 'file') && (
+          <Button type="submit" disabled={!(type === 'file' ? path : unit).trim()}>
+            Show
+          </Button>
+        )}
       </form>
       {source && (
         <LogStream

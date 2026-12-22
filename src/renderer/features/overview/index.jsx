@@ -157,7 +157,7 @@ function Processes({ processes }) {
             key: 'command',
             header: 'Command',
             render: (row) => (
-              <span className="command" title={row.command}>
+              <span className="command" data-tip={row.command}>
                 {row.command}
               </span>
             ),
