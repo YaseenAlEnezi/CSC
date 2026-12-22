@@ -4,6 +4,10 @@
 .server-search { width: 100%; height: 30px; margin-bottom: 6px; }
 .server-list .server-group { margin: 10px 0 2px; padding: 0 10px; font-size: 11px; color: var(--muted); text-align: left; }
 .server-address { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; align-items: start; }
+.server-password { display: flex; gap: 8px; align-items: end; }
+.server-password > .field { flex: 1; min-width: 0; }
+.server-password > .button { margin-bottom: 10px; }
+.server-password + .muted { margin: -4px 0 10px; }
 .server-key { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
 .server-key > .button { margin-top: 24px; }
 .server-delete { margin-right: auto; }

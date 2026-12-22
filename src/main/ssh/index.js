@@ -288,6 +288,12 @@ export function createSsh({
     stopStream: (streamId) => streams.get(streamId)?.stop(),
     sftp: async (serverId) => sftp(serverId),
     shell: async (serverId, window) => shell(serverId, window),
+    /** Drops what a prompt remembered, so that a password saved since then is the one used. */
+    forgetPassword(serverId) {
+      for (const key of memory.keys()) {
+        if (key.startsWith(`${serverId}\n`) && key.endsWith('\npassword')) memory.delete(key)
+      }
+    },
     answerPrompt: (payload) => prompts.answer(payload),
     async hostKey(serverId) {
       const server = await stores.servers.getServer(serverId)

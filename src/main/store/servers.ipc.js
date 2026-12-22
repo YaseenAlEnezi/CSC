@@ -11,19 +11,47 @@ const requireId = (payload) => {
   return payload.serverId
 }
 
+/** `undefined` leaves the saved password as it is, `null` removes it. */
+function requirePassword(password) {
+  if (password === undefined || password === null) return password
+  if (typeof password !== 'string' || !password || password.length > 1024) {
+    throw new CscError('INVALID_INPUT', 'That password cannot be saved.')
+  }
+  return password
+}
+
 export function register({ ipc, stores, ssh }) {
   ipc.handle('servers:list', () => stores.servers.list())
 
-  ipc.handle('servers:save', (payload) =>
-    stores.servers.save(payload?.server, {
+  // The password itself is never sent back to the window.
+  ipc.handle('servers:password-info', async (payload) => ({
+    saved:
+      typeof payload?.serverId === 'string' &&
+      (await stores.secrets.getSecret(payload.serverId, 'password')) !== null,
+    canPersist: await stores.secrets.canPersist(),
+  }))
+
+  ipc.handle('servers:save', async (payload) => {
+    const password = requirePassword(payload?.password)
+    const saved = await stores.servers.save(payload?.server, {
       async onChange(before, after) {
         const moved = endpointChanged(before, after)
         if (moved || before.auth !== after.auth) await ssh.disconnect?.(before.id)
         // Removed before the new address is written: a saved secret never follows it.
         if (moved) await stores.secrets.deleteSecrets(before.id)
       },
-    }),
-  )
+    })
+    if (password !== undefined) ssh.forgetPassword?.(saved.id)
+    try {
+      if (password === null) await stores.secrets.deleteSecret(saved.id, 'password')
+      else if (password) await stores.secrets.saveSecret(saved.id, 'password', password)
+    } catch (error) {
+      // The server is already written, so failing here would make a retry add it twice.
+      console.error('[servers] password:', error)
+      return { ...saved, passwordFailed: true }
+    }
+    return saved
+  })
 
   ipc.handle('servers:delete', async (payload) => {
     const serverId = requireId(payload)
