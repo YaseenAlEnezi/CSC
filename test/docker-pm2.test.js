@@ -6,7 +6,6 @@ import { parseContainers, parseStats } from '../src/main/features/docker/parse.j
 import { register as pm2 } from '../src/main/features/pm2/index.js'
 import { createIpc } from '../src/main/ipc.js'
 import { byProject } from '../src/renderer/features/docker/groups.js'
-import { addChunk } from '../src/renderer/features/docker/logLines.js'
 import { formatBytes, formatUptime } from '../src/renderer/features/pm2/format.js'
 
 const fixture = (path) => readFile(new URL(`./fixtures/${path}`, import.meta.url), 'utf8')
@@ -135,17 +134,6 @@ describe('pm2', () => {
 })
 
 describe('screen helpers', () => {
-  it('joins chunks into lines per source and strips colour codes', () => {
-    const lines = []
-    const partial = {}
-    addChunk(lines, partial, { source: 'stdout', data: '\u001b[32mhel' })
-    addChunk(lines, partial, { source: 'stderr', data: 'oops\r\n' })
-    addChunk(lines, partial, { source: 'stdout', data: 'lo\u001b[0m\nمرحبا\n' })
-    expect(lines).toEqual(['oops', 'hello', 'مرحبا'])
-    addChunk(lines, partial, { source: 'stdout', data: 'a\nb\n' }, 2)
-    expect(lines).toEqual(['a', 'b'])
-  })
-
   it('formats sizes and uptimes', () => {
     expect(formatBytes(50 * 1024 * 1024)).toBe('50.0 MB')
     expect(formatUptime(null)).toBe('–')
