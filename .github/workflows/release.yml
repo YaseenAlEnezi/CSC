@@ -1,0 +1,44 @@
+name: Installers
+# Started by hand or by a version tag only: macOS and Windows minutes on a private
+# repository cost much more than Linux ones.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist
+      - name: Smoke test the installed Linux app
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ./dist/*.deb
+          CSC_APP=/opt/CSC/csc xvfb-run -a node test/smoke/smoke.mjs
+      # The installers are large and artifact storage is limited, so keep them briefly.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CSC-${{ runner.os }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+            dist/*.AppImage
+            dist/*.deb
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

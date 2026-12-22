@@ -1,0 +1,60 @@
+# Installers for macOS, Windows and Linux. `npm run dist` builds the ones for the current system.
+appId: io.github.yaseenalenezi.csc
+productName: CSC
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+  # ssh2 works without its optional native parts, so nothing is compiled per platform.
+  - "!**/*.node"
+  - "!node_modules/{cpu-features,buildcheck,nan}/**"
+npmRebuild: false
+# Releases are not uploaded anywhere. Without this the build fails on a repository lookup.
+publish: null
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+
+mac:
+  category: public.app-category.developer-tools
+  # Ad-hoc signature: not trusted by Gatekeeper, but Apple Silicon refuses to run an app
+  # whose signature is missing or broken. Replace with a real certificate when there is one.
+  identity: "-"
+  hardenedRuntime: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+
+linux:
+  category: Development
+  executableName: csc
+  syncDesktopName: true
+  icon: build/icons
+  synopsis: Manage your Linux servers over SSH from one place
+  maintainer: Yaseen AlEnezi <128807198+YaseenAlEnezi@users.noreply.github.com>
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+
+# The static runtime starts without libfuse2, which recent distributions no longer install.
+toolsets:
+  appimage: "1.0.3"
+
+appImage:
+  # No --no-sandbox in the menu entry. electron-builder's launcher still adds it on a system
+  # that cannot run the sandbox (see the README), so the .deb is the better choice there.
+  executableArgs: []

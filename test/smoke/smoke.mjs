@@ -21,8 +21,14 @@ await writeFile(
 )
 
 // Chromium refuses to sandbox itself as root, as in a container. The app never sets this.
-const args = process.getuid?.() === 0 ? ['--no-sandbox', '--disable-gpu', '.'] : ['.']
-const app = await electron.launch({ args, env: { ...process.env, CSC_USER_DATA: data } })
+const args = process.getuid?.() === 0 ? ['--no-sandbox', '--disable-gpu'] : []
+// CSC_APP is the executable of a packaged build. Without it the source build is launched.
+const executablePath = process.env.CSC_APP
+const app = await electron.launch({
+  executablePath,
+  args: executablePath ? args : [...args, '.'],
+  env: { ...process.env, CSC_USER_DATA: data },
+})
 const problems = []
 const shot = async (page, name) => {
   if (process.env.CSC_SCREENSHOTS) {
