@@ -1,0 +1,4 @@
+.log-stream { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.log-source { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.log-source .field { margin-bottom: 0; }
+.log-source-wide { flex: 1; min-width: 220px; }

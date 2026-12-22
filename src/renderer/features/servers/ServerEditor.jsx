@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { validateServer } from '../../../shared/servers.js'
 import { call } from '../../app/api.js'
 import { Button, ConfirmDialog, Dialog, Input, Select } from '../../ui/index.js'
+import { HostKeySettings } from '../connection/index.jsx'
 
 const AUTH_OPTIONS = [
   { value: 'auto', label: 'Automatic (SSH agent, default keys, then ask)' },
@@ -126,6 +127,12 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
             </p>
           )}
         </form>
+        {server && (
+          <section className="server-host-key">
+            <h3>Host key</h3>
+            <HostKeySettings server={server} />
+          </section>
+        )}
       </Dialog>
       {server && (
         <ConfirmDialog

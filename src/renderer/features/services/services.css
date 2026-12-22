@@ -1,0 +1,2 @@
+.services-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.services-name { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
