@@ -1,0 +1,4 @@
+>>>> In-memory PM2 is out-of-date, do:
+>>>> $ pm2 update
+[PM2] notice [1]
+[{"pid":2801,"name":"api","pm2_env":{"name":"api","namespace":"default","exec_mode":"fork_mode","status":"online","pm_uptime":1797961296758,"restart_time":0,"API_SECRET":"fake-pm2-secret","env":{"API_SECRET":"fake-pm2-secret","DATABASE_URL":"postgres://app:fake-db-password@localhost/app"}},"pm_id":0,"monit":{"memory":52965376,"cpu":0.2}}]
