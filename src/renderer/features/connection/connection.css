@@ -2,3 +2,5 @@
 .connection-error { margin: 0; max-width: 420px; font-size: 12px; overflow-wrap: anywhere; }
 .fingerprint { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
 .remember { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.server-host-key { margin-top: 12px; }
+.server-host-key h3 { margin: 0 0 6px; font-size: 13px; }

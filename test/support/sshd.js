@@ -31,8 +31,11 @@ function answers(port) {
   })
 }
 
-/** @param {{ authorized: string[] }} options paths of private keys that may sign in */
-export async function startSshd({ authorized }) {
+/**
+ * @param {{ authorized: string[], env?: Record<string, string> }} options
+ *   `authorized` holds paths of private keys that may sign in. `env` is set in every session.
+ */
+export async function startSshd({ authorized, env }) {
   const dir = await mkdtemp(join(tmpdir(), 'csc-sshd-'))
   const hostKeys = [makeKey(join(dir, 'host_ed25519')), makeKey(join(dir, 'host_rsa'), { type: 'rsa' })]
   const keys = await Promise.all(authorized.map((path) => readFile(`${path}.pub`, 'utf8')))
@@ -52,6 +55,8 @@ export async function startSshd({ authorized }) {
       'StrictModes no',
       'UsePAM no',
       'Subsystem sftp internal-sftp',
+      // One line, because sshd keeps only the first SetEnv.
+      ...(env ? [`SetEnv ${Object.entries(env).map(([key, value]) => `${key}=${value}`).join(' ')}`] : []),
     ].join('\n'),
   )
   // sshd refuses to start as root without its privilege separation folder.
