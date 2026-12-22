@@ -1,0 +1,9 @@
+.server-list-header { display: flex; align-items: center; gap: 2px; padding: 0 2px 6px; }
+.server-list-header h2 { flex: 1; margin: 0; }
+.server-list-header .button { min-height: 28px; padding: 0 7px; display: grid; place-items: center; }
+.server-search { width: 100%; height: 30px; margin-bottom: 6px; }
+.server-list .server-group { margin: 10px 0 2px; padding: 0 10px; font-size: 11px; color: var(--muted); text-align: left; }
+.server-address { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; align-items: start; }
+.server-key { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+.server-key > .button { margin-top: 24px; }
+.server-delete { margin-right: auto; }
