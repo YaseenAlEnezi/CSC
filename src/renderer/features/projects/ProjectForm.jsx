@@ -6,6 +6,8 @@ const TYPES = [
   { value: 'nextjs', label: 'Next.js' },
   { value: 'vite', label: 'Vite' },
   { value: 'strapi', label: 'Strapi' },
+  { value: 'static', label: 'Static site' },
+  { value: 'docker', label: 'Docker Compose' },
 ]
 const DATABASES = [
   { value: '', label: 'No backup' },
@@ -76,7 +78,7 @@ export function ProjectForm({ project, canPersist, onSave, onClose }) {
         <Input label="Name" value={value.name} onChange={set('name')} autoFocus />
         <Input label="Folder on the server" placeholder="/var/www/app" value={value.folder} onChange={set('folder')} />
         <Select label="Type" options={TYPES} value={value.type} onChange={set('type')} />
-        <Input label="PM2 name (empty to skip the restart)" value={value.pm2Name} onChange={set('pm2Name')} />
+        <Input label="PM2 names, separated by commas (empty to skip the restart)" value={value.pm2Name} onChange={set('pm2Name')} />
         <Input label="Git branch" value={value.branch} onChange={set('branch')} />
         <Input label="Port" inputMode="numeric" value={value.port} onChange={set('port')} />
         <Check label="Run the build script" checked={value.build} onChange={set('build')} />

@@ -1,7 +1,7 @@
 import { CscError } from '../../../shared/errors.js'
 
 /** pm2 can print notices, some in brackets, before the JSON. */
-function findList(text) {
+export function findList(text) {
   for (const { index } of text.matchAll(/\[\s*[{\]]/g)) {
     try {
       const value = JSON.parse(text.slice(index).trim())

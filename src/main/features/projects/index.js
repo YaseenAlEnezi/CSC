@@ -1,6 +1,7 @@
 // IPC operations of the "projects" feature.
 import { CscError } from '../../../shared/errors.js'
 import { createDeployer } from './deploy.js'
+import { discover } from './discover.js'
 import * as importer from './import.js'
 import { projectFields } from './validate.js'
 
@@ -60,6 +61,22 @@ export function register({ ipc, stores, ssh }) {
     idle(serverId, id)
     await projects.remove(serverId, id)
     await secrets.deleteSecret(serverId, secretKind(id))
+  })
+
+  handle('projects:discover', async ({ serverId }) => {
+    const { home, vpsPilot, projects: found, notes } = await discover(ssh, serverId)
+    const saved = (await projects.list(serverId)).projects
+    const absolute = (folder) => folder.replace(/^~(?=\/|$)/, home)
+    const list = found.map((project) => {
+      const same = saved.find((item) => absolute(item.folder) === project.folder)
+      if (!same) return { ...project, savedId: null, missing: {} }
+      // What is known now and was left empty when the project was saved.
+      const missing = Object.fromEntries(
+        ['pm2Name', 'port', 'domain'].filter((key) => !same[key] && project[key]).map((key) => [key, project[key]]),
+      )
+      return { ...project, savedId: same.id, missing }
+    })
+    return { projects: list, notes, vpsPilot }
   })
 
   handle('projects:import', async ({ serverId }) => {

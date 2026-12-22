@@ -67,8 +67,11 @@ errors are logged and replaced by a general message.
 ## Projects and deploys
 
 The Projects tab keeps projects and their deploy history on this computer
-(`projects.json`); database passwords go to the encrypted secrets file. Projects can be
-imported from vps-pilot's `~/.vps-pilot.json` on the server. A deploy runs, in order:
+(`projects.json`); database passwords go to the encrypted secrets file. **Choose from server** lists the
+projects that are already there, found from PM2, the listening ports, Nginx, Docker Compose
+and the folders, with each one's port and domain where they can be found. Looking changes
+nothing on the server, and of a `.env` file only the `PORT` number is read. A server that
+has vps-pilot's `~/.vps-pilot.json` can also be imported from there. A deploy runs, in order:
 database backup, `git pull --ff-only`, install, Prisma generate and `migrate deploy`,
 build, `pm2 restart`, `nginx -t` and reload. It stops at the first failure.
 

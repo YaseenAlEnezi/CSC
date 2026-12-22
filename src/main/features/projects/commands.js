@@ -39,7 +39,15 @@ export const install = (project, tool) => inProject(project, `${tool} install`)
 export const prisma = (project, tool) =>
   inProject(project, `${PRISMA[tool]} generate || exit 1\n${PRISMA[tool]} migrate deploy`)
 export const build = (project, tool) => inProject(project, `${tool} run build`)
-export const restart = (project) => inProject(project, `pm2 restart ${quote(project.pm2Name)} --update-env`)
+export const compose = (project) => inProject(project, 'docker compose up -d --build')
+export const restart = (project) =>
+  inProject(
+    project,
+    project.pm2Name
+      .split(', ')
+      .map((name) => `pm2 restart ${quote(name)} --update-env`)
+      .join(' && '),
+  )
 
 export const reloadNginx =
   'exec 2>&1\nnginx -t || exit 1\nsystemctl reload nginx || nginx -s reload'

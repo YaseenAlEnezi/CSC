@@ -6,12 +6,15 @@ import * as commands from './commands.js'
 const TAIL = 4000
 
 export function stepsOf(project) {
+  // A static site and a Compose project have no packages to install on the server itself.
+  const node = project.type !== 'static' && project.type !== 'docker'
   return [
     project.backup && ['backup', 'Database backup'],
     ['pull', 'Git pull'],
-    ['install', 'Install packages'],
-    project.prisma && ['prisma', 'Prisma generate and migrate'],
-    project.build && ['build', 'Build'],
+    node && ['install', 'Install packages'],
+    project.type === 'docker' && ['compose', 'Docker Compose up'],
+    node && project.prisma && ['prisma', 'Prisma generate and migrate'],
+    node && project.build && ['build', 'Build'],
     project.pm2Name && ['restart', 'PM2 restart'],
     project.nginx && ['nginx', 'Nginx test and reload'],
   ]
@@ -86,6 +89,7 @@ export function createDeployer({ ssh, projects, secrets, emit }) {
     install: async (run, project) => step(run, commands.install(project, await read(run, commands.manager(project)))),
     prisma: async (run, project) => step(run, commands.prisma(project, await read(run, commands.manager(project)))),
     build: async (run, project) => step(run, commands.build(project, await read(run, commands.manager(project)))),
+    compose: (run, project) => step(run, commands.compose(project)),
     restart: (run, project) => step(run, commands.restart(project)),
     nginx: (run) => step(run, commands.reloadNginx, { sudo: true }),
   }
