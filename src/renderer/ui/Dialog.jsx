@@ -18,6 +18,8 @@ export function Dialog({ open, title, onClose, children, actions }) {
       className="dialog"
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // React passes a nested dialog's Escape up to this one.
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         onClose()
       }}
