@@ -3,9 +3,9 @@
 A desktop app to manage your Linux servers over SSH from one place. All data stays on
 your computer, and nothing is installed on the servers.
 
-**Status:** the foundation and the SSH connection. The app can connect to a saved server,
-but the screens for adding servers and for working with them are still being built. The
-plan is in [docs/PLAN.md](docs/PLAN.md).
+**Status:** the server library and the SSH connection are built. The app can save servers
+and connect to them; the screens for working with a server are still being built. The plan
+is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Run it
 
