@@ -3,9 +3,30 @@
 A desktop app to manage your Linux servers over SSH from one place. All data stays on
 your computer, and nothing is installed on the servers.
 
-**Status:** in progress. The app saves servers, connects to them and has screens for the
-overview, projects, services, Docker, PM2, Nginx, files and logs. The plan
-is in [docs/PLAN.md](docs/PLAN.md).
+It saves your servers, connects to them and has screens for the overview, projects,
+services, Docker, PM2, Nginx, files, logs and a terminal. The plan it was built from is in
+[docs/PLAN.md](docs/PLAN.md).
+
+## Install
+
+Get the installers from the **Installers** workflow (Actions tab, *Run workflow*, or push a
+tag such as `v0.1.0`). Each run keeps them for one day. You can also build the ones for your
+own system with `npm run dist`; they land in `dist/`.
+
+The builds are not signed with a paid certificate, so macOS and Windows warn on first open.
+
+| System | File | First open |
+|---|---|---|
+| macOS | `.dmg` (`arm64` for Apple Silicon, `x64` for Intel) | Drag CSC to Applications and open it. When macOS blocks it, go to System Settings, Privacy & Security, and press **Open Anyway**. |
+| Windows | `.exe` | On "Windows protected your PC", press **More info**, then **Run anyway**. |
+| Debian, Ubuntu | `.deb` | `sudo apt install ./CSC-*.deb`, then run `csc` or open it from the menu. |
+| Other Linux | `.AppImage` | `chmod +x CSC-*.AppImage`, then run it. |
+
+On Ubuntu use the `.deb`. Ubuntu 24.04 and newer block the sandbox inside an AppImage, and
+the AppImage launcher then starts the app **without** it.
+
+On Linux, saving passwords needs a keyring (GNOME Keyring or KWallet). Without one CSC keeps
+them only until it closes.
 
 ## Run it
 
@@ -22,8 +43,8 @@ npm run dev
 | `npm test` | Unit and SSH tests. The SSH ones need `sshd` (`openssh-server`) and Linux or macOS |
 | `npm run build` | Builds into `out/` |
 | `npm start` | Runs the built app |
-| `npm run test:smoke` | Builds, launches the app and opens every screen. On a Linux machine without a display: `xvfb-run -a npm run test:smoke` |
-| `npm run dist` | Installer for the current system (finished in a later step) |
+| `npm run test:smoke` | Builds, launches the app and opens every screen. On a Linux machine without a display: `xvfb-run -a npm run test:smoke`. Set `CSC_APP` to an installed executable and run `node test/smoke/smoke.mjs` to test a packaged build |
+| `npm run dist` | Installers for the current system, in `dist/` |
 
 ## Layout
 
