@@ -2,15 +2,21 @@
 // On Linux without a display, run it under xvfb-run.
 import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron } from 'playwright'
+
+// Accepts connections and never speaks, so that a connection attempt stays open.
+const silent = createServer((socket) => socket.on('error', () => {}))
+await new Promise((resolve) => silent.listen(0, '127.0.0.1', resolve))
+silent.unref()
 
 const data = await mkdtemp(join(tmpdir(), 'csc-smoke-'))
 await writeFile(
   join(data, 'servers.json'),
   JSON.stringify([
-    { id: 'demo', name: 'سيرفر التجربة', host: '192.0.2.10', port: 22, username: 'deploy', auth: 'auto' },
+    { id: 'demo', name: 'سيرفر التجربة', host: '127.0.0.1', port: silent.address().port, username: 'deploy', auth: 'auto' },
   ]),
 )
 
@@ -46,7 +52,8 @@ try {
   }
 
   await page.getByRole('button', { name: 'Connect' }).click()
-  await page.getByText('This part of CSC is not built yet.').waitFor()
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await page.getByRole('button', { name: 'Connect' }).waitFor()
 
   const refused = await page.evaluate(() => window.csc.invoke('shell:run', {}))
   assert.equal(refused.error.code, 'INVALID_INPUT')
