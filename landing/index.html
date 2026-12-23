@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSC Central Server Control</title>
+<meta name="claude:search" content="Landing page for CSC (Central Server Control), a desktop app that manages Linux servers over SSH. A 3D scene lets the visitor drag a cable and plug it into a server, and a working copy of the app can be clicked through with sample data. Dark violet with lavender and mint, in Arabic with an English switch. Product website, download page.">
+<meta name="description" content="CSC: تطبيق على جهازك يدير كل سيرفرات Linux مالتك عن طريق SSH.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Readex+Pro:wght@400;500;600&display=swap">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0d0c15;--well:#0a0911;--panel:#15131f;--raised:#1f1c2d;--line:#2a2639;--line2:#3d3852;
+  --ink:#f3f1fc;--dim:#a7a2bd;--lav:#bab3ff;--lav2:#8f7ff0;--mint:#7fe0bf;--mint2:#1fa37f;--rose:#ff9ca8;--sand:#ffc98a;--dark:#171130;
+  --sans:'IBM Plex Sans','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --show:'Readex Pro','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --gut:clamp(26px,7vw,120px);--ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--show);font-weight:500;margin:0;text-wrap:balance}
+h2{font-size:clamp(32px,4.6vw,60px);line-height:1.2}
+p{margin:0}a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--lav);outline-offset:3px}
+[hidden]{display:none!important}
+code,.mono{font-family:var(--mono);direction:ltr;unicode-bidi:isolate}
+.wrap{width:min(1240px,100% - 2*var(--gut));margin-inline:auto;position:relative;z-index:2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:10px 26px;border-radius:14px;border:0;font:600 17px/1.3 var(--sans);text-decoration:none;transition:transform .2s var(--ease),background .2s}
+.btn:active{transform:scale(.97)}
+.main{background:var(--lav);color:var(--dark)}.main:hover{background:#d0cbff}
+.ghost{background:rgb(190 180 255/9%);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.ghost:hover{background:rgb(190 180 255/18%)}
+.lead{color:var(--dim);font-size:clamp(17px,1.5vw,20px);max-width:36em;margin-top:18px}
+
+/* top */
+header{position:absolute;inset:0 0 auto;z-index:5}
+header .wrap{display:flex;align-items:center;gap:26px;height:84px}
+.brand{display:flex;align-items:center;gap:11px;font:600 21px/1 var(--show);text-decoration:none;direction:ltr}
+header .brand{margin-right:auto}[dir=rtl] header .brand{margin:0 0 0 auto}
+.brand svg{width:34px}
+nav{display:flex;gap:26px}
+nav a{color:var(--dim);text-decoration:none;font-size:16px;padding:10px 0}nav a:hover{color:var(--ink)}
+#lang{min-width:46px;min-height:44px;padding:0 14px;border-radius:12px;background:none;border:1px solid var(--line2);font:500 15px/1 var(--sans)}
+#lang:hover{background:rgb(190 180 255/10%)}
+
+/* hero */
+.hero{position:relative;height:100svh;min-height:680px;max-height:1080px;overflow:clip}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero .wrap{height:100%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);align-items:center;width:min(1480px,100% - 2*clamp(22px,4.5vw,90px));pointer-events:none}
+.hero .wrap a{pointer-events:auto}
+.hero h1{font-size:clamp(44px,5.7vw,96px);line-height:1.16}
+[lang=en] :is(h1,h2){letter-spacing:-.025em;line-height:1.08}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.ver{color:var(--dim);font-size:15px;margin-top:16px}
+.stage{height:100%}
+#plug{position:absolute;left:0;top:0;width:76px;height:76px;margin:-38px 0 0 -38px;padding:0;border:0;background:none;border-radius:50%;cursor:grab;touch-action:none;z-index:3;-webkit-user-select:none;user-select:none}
+#plug:active{cursor:grabbing}
+#plug::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--lav);animation:ping 2.2s infinite var(--ease)}
+#plug[data-on='1']::before{display:none}
+#plug span{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--lav);color:var(--dark);font:600 15px/1.3 var(--sans);padding:7px 14px;border-radius:10px;transition:opacity .3s}
+#plug[data-on='1'] span{opacity:0}
+#plug[data-on='1']:is(:hover,:focus-visible) span{opacity:1}
+@keyframes ping{from{transform:scale(.55);opacity:1}to{transform:scale(1.15);opacity:0}}
+#count{position:absolute;bottom:26px;z-index:3;display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink);transform:translateX(-50%);white-space:nowrap;padding:8px 18px;border-radius:12px;background:rgb(13 12 21/82%);border:1px solid var(--line2)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgb(127 224 191/20%);flex:none}
+.dot.bad{background:var(--rose);box-shadow:0 0 0 4px rgb(255 156 168/20%)}.dot.off{background:#6b6684;box-shadow:0 0 0 4px rgb(107 102 132/25%)}
+.flat{position:absolute;inset:auto 0 12%;margin:auto;width:min(46vw,380px);display:none}
+.nogl .flat{display:block;opacity:.9}.nogl :is(#gl,#plug,#count){display:none}
+
+/* the cable that runs down the page */
+main{position:relative}
+#run{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+#run path{fill:none;stroke-linecap:round}
+.band{padding-block:clamp(120px,13vw,200px)}
+.lav{background:var(--lav);color:var(--dark)}.mint{background:var(--mint);color:#07251c}
+.lav .lead{color:#3a3160}.mint .lead{color:#114736}
+
+/* app */
+.app{margin-top:52px;display:grid;grid-template-columns:214px minmax(0,1fr);height:640px;border-radius:18px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px var(--line2),0 50px 120px -30px #000,0 0 160px -40px rgb(143 127 240/55%);font:14px/1.5 var(--sans);text-align:left}
+.side{background:linear-gradient(170deg,#1e1838,#12101c 70%);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:3px}
+.lights{display:flex;gap:8px;padding:0 6px 20px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i+i{background:#febc2e}.lights i+i+i{background:#28c840}
+.side .brand{font-size:17px;padding:0 8px 16px;margin:0}.side .brand svg{width:26px}
+.side small{color:var(--dim);font-size:13px;padding:10px 10px 4px}
+.side button{display:flex;align-items:center;gap:12px;min-height:40px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--dim);text-align:left}
+.side button:hover{color:var(--ink);background:rgb(190 180 255/6%)}.side button[aria-pressed=true]{background:rgb(190 180 255/13%);color:var(--ink)}
+.view{display:flex;flex-direction:column;background:radial-gradient(70% 240px at 22% 0,rgb(127 224 191/11%),transparent)}
+.vh{display:flex;justify-content:space-between;align-items:center;padding:20px 24px 14px;gap:12px}
+.vh b{font:500 22px/1.25 var(--show);display:block}.vh .mono{color:var(--dim);font-size:13px}
+.vh>span{display:flex;align-items:center;gap:10px}
+.tabs{display:flex;gap:2px;margin:0 24px;padding:3px;background:rgb(10 9 17/60%);border:1px solid var(--line);border-radius:12px;align-self:flex-start;max-width:calc(100% - 48px);overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:none;color:var(--dim);min-height:36px;padding:0 13px;border-radius:9px;transition:color .15s}
+.tabs button:hover{color:var(--ink)}.tabs button[aria-selected=true]{background:var(--raised);color:var(--ink);box-shadow:0 0 0 1px var(--line2)}
+.pane{flex:1;overflow:auto;padding:18px 24px 24px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tile,.box{background:linear-gradient(#1a1826,#14121d);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tile{height:196px;padding:16px 18px 0;display:flex;flex-direction:column}
+.tile span{color:var(--dim)}.tile b{font:500 32px/1.25 var(--show)}
+.tile svg{margin:auto -18px 0;height:84px;width:calc(100% + 36px);display:block}
+.box{margin-top:14px}.box h3{font-size:16px;padding:14px 18px}
+.box table{width:100%;border-collapse:collapse}
+.box td,.box th{padding:11px 18px;border-top:1px solid var(--line);text-align:left;font-weight:400;white-space:nowrap}
+.box th{color:var(--dim);font-size:13px}.box td:first-child{font-weight:500}
+.st{display:inline-flex;align-items:center;gap:10px}
+.bar{display:block;height:7px;border-radius:9px;background:#221f30;min-width:90px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--lav2),var(--lav))}.bar .hot{background:var(--rose)}
+.mini{border:0;border-radius:9px;background:rgb(190 180 255/13%);color:var(--lav);font-weight:600;min-height:34px;padding:0 14px}.mini:hover{background:rgb(190 180 255/24%)}.mini:disabled{opacity:.5;cursor:default}
+.log{background:var(--well);border:1px solid var(--line);border-radius:14px;height:100%;overflow:auto;padding:14px 18px;font:13px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:#d9d5ea}
+.log em{font-style:normal;color:var(--mint)}.log s{text-decoration:none;color:var(--sand)}.log u{text-decoration:none;color:var(--rose)}
+.log label{display:flex;gap:9px}.log input{flex:1;background:none;border:0;outline:0;color:var(--ink);font:inherit;padding:0;caret-color:var(--lav)}
+.note{color:var(--dim);font-size:15px;margin-top:20px}
+.lav .note{color:#3a3160}
+
+/* deploy */
+.dep{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.steps{list-style:none;margin:64px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.steps li{position:relative;text-align:center;font:500 17px/1.35 var(--show);padding-inline:4px}
+.steps i{position:relative;z-index:1;display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:50%;background:var(--lav);border:5px solid var(--dark);transition:background .3s,transform .4s var(--ease)}
+.steps li+li::before{content:'';position:absolute;top:24px;height:10px;inset-inline:-50% 50%;background:var(--dark)}
+.steps li+li::after{content:'';position:absolute;top:27px;height:4px;inset-inline:-50% 50%;background:var(--mint);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease)}
+[dir=rtl] .steps li+li::after{transform-origin:right}
+.steps svg{width:26px;fill:none;stroke:var(--dark);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.steps [data-s=run] i{background:#fff;transform:scale(1.14)}
+.steps [data-s=ok] i{background:var(--mint)}.steps [data-s=ok] .y,.steps [data-s=bad] .n{opacity:1}
+.steps [data-s=bad] i{background:var(--rose);transform:scale(1.14)}
+.steps :is([data-s=run],[data-s=ok],[data-s=bad])::after{transform:none}
+.steps svg{grid-area:1/1}
+.con{margin-top:44px;background:var(--bg);color:var(--ink);border-radius:18px;height:300px;overflow:auto;padding:22px 26px;font:15px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;direction:ltr}
+.con em{font-style:normal;color:var(--mint)}.con u{text-decoration:none;color:var(--rose)}.con b{color:var(--lav);font-weight:500}
+.dk{background:var(--dark);color:var(--ink)}.dk:hover{background:#2a2150}
+.ln{background:none;box-shadow:inset 0 0 0 2px var(--dark);color:var(--dark)}.ln:hover{background:rgb(23 17 48/10%)}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* import */
+.imp{position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(60px,12vw,190px);align-items:center;margin-top:56px}
+.src{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+.src li{position:relative;background:linear-gradient(#1c1a29,#14121d);border:1px solid var(--line2);border-radius:18px;padding:20px 26px}
+.src li::after{content:'';position:absolute;inset-inline-end:-7px;top:50%;width:13px;height:34px;margin-top:-17px;border-radius:6px;background:var(--mint);box-shadow:0 0 0 4px var(--bg)}
+.src h3{font-size:23px}.src p{color:var(--dim)}
+.core{justify-self:center;width:min(100%,290px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,#2b2645,#0f0d18 70%);box-shadow:0 0 0 16px #39335a,0 0 0 40px rgb(143 127 240/16%),0 0 140px rgb(143 127 240/45%)}
+.core svg{width:52%}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#wires path{fill:none;stroke:var(--mint2);stroke-width:4;stroke-linecap:round}
+#wires .f{stroke:#e9fff7;stroke-dasharray:26 900;animation:flow 3s linear infinite}
+@keyframes flow{from{stroke-dashoffset:26}to{stroke-dashoffset:-900}}
+
+/* privacy */
+.pic{display:block;width:100%;margin:46px 0 40px;overflow:visible}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,4vw,60px)}
+.facts h3{font-size:24px;line-height:1.35;margin-bottom:8px}.facts p{color:#114736}
+
+/* download */
+.os{display:inline-flex;gap:4px;padding:5px;margin-top:40px;border-radius:16px;background:var(--well);border:1px solid var(--line)}
+.os button{border:0;background:none;color:var(--dim);min-height:48px;padding:0 clamp(16px,3vw,34px);border-radius:12px;font:500 17px/1 var(--show)}
+.os button[aria-selected=true]{background:var(--raised);color:var(--ink);box-shadow:0 0 0 1px var(--line2)}
+.get{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);margin-top:26px;min-height:270px;align-items:start}
+.files{display:grid;gap:14px}
+.files a{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px 26px;border-radius:18px;text-decoration:none;background:var(--lav);color:var(--dark);transition:background .2s}
+.files a+a{background:var(--raised);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}.files a:hover{background:#d0cbff}.files a+a:hover{background:#2c2840}
+.files b{display:block;font:500 22px/1.35 var(--show)}.files svg{width:30px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.how h3{font-size:21px;margin-bottom:10px}.how p{color:var(--dim)}
+.cmd{display:flex;align-items:center;gap:10px;margin-top:14px;background:var(--well);border:1px solid var(--line);border-radius:14px;padding:8px 8px 8px 18px;direction:ltr}
+.cmd code{flex:1;font-size:14px;line-height:1.6;overflow-wrap:anywhere;text-align:left}
+.cmd button{flex:none;min-height:44px;border:0;border-radius:10px;padding:0 16px;background:var(--raised);font-weight:600;font-size:15px}
+footer{text-align:center;padding:60px 0 70px;position:relative;z-index:2}
+#end{width:150px;height:150px;margin:0 auto 30px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2b2645,#0f0d18 70%);box-shadow:0 0 0 9px #39335a,0 0 0 22px rgb(143 127 240/16%);transition:box-shadow .8s}
+#end.lit{box-shadow:0 0 0 9px var(--mint2),0 0 0 22px rgb(127 224 191/20%),0 0 120px rgb(127 224 191/50%)}
+#end svg{width:78px}
+footer nav{justify-content:center;flex-wrap:wrap;margin-top:8px}
+footer p{color:var(--dim);font-size:15px}
+
+@media(max-width:900px){
+  header nav{display:none}header .wrap{height:72px}
+  .hero{height:auto;max-height:none;min-height:0}
+  .hero .wrap{grid-template-columns:minmax(0,1fr);height:auto;padding-top:96px}
+  .stage{height:min(112vw,600px)}
+  .hero h1{font-size:clamp(42px,11.5vw,76px)}
+  #count{bottom:14px}
+  .app{grid-template-columns:minmax(0,1fr);height:600px}.side{display:none}
+  .pane{padding:14px}.tabs{margin:0 14px;max-width:calc(100% - 28px)}.vh{padding:16px 16px 12px}
+  .tabs button{min-height:42px}
+  .tiles{gap:10px}.tile{padding:12px 12px 0;height:160px}.tile b{font-size:24px}.tile svg{margin-inline:-12px;width:calc(100% + 24px)}
+  .box{overflow-x:auto}.box td,.box th{padding:11px 13px}
+  .dep,.imp,.facts,.get{grid-template-columns:minmax(0,1fr)}
+  .steps{grid-template-columns:minmax(0,1fr);margin-top:40px}
+  .steps li{display:flex;align-items:center;gap:18px;text-align:start;padding:0 0 18px}
+  .steps i{margin:0;width:48px;height:48px;flex:none}
+  .steps li+li::before,.steps li+li::after{inset-inline:19px auto;width:10px;height:44px;top:-32px}
+  .steps li+li::after{inset-inline-start:22px;width:4px;transform:scaleY(0);transform-origin:top!important}
+  .con{margin-top:24px;padding:16px;font-size:14px}
+  #run path:nth-of-type(1){stroke-width:10}#run path:nth-of-type(2){stroke-width:8}#run path:nth-of-type(n+3){stroke-width:3}
+  #wires{display:none}.core{width:190px}
+  .src li{padding:18px 20px}
+  .log input{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="230 200 564 540"><g stroke="#bab3ff" stroke-width="36" stroke-linecap="round" fill="none"><path d="M512 512V364M512 512L380 606M512 512L644 606"/><circle cx="512" cy="292" r="66"/><circle cx="322" cy="646" r="66"/><circle cx="702" cy="646" r="66"/></g><circle cx="512" cy="512" r="104" fill="#bab3ff"/><circle cx="512" cy="512" r="42" fill="#1fa37f"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12M7 11l5 5 5-5M4 21h16"/></symbol></svg>
+
+<header><div class="wrap" style="width:min(1480px,100% - 2*clamp(22px,4.5vw,90px))">
+  <a class="brand" href="#top"><svg viewBox="0 0 564 540" aria-hidden="true"><use href="#mark"/></svg>CSC</a>
+  <nav><a href="#app" data-en="Try it">جرّبه</a><a href="#deploy">Deploy</a><a href="#privacy" data-en="Privacy">الخصوصية</a><a href="https://github.com/YaseenAlEnezi/CSC">GitHub</a></nav>
+  <button id="lang" type="button" lang="en">English</button>
+</div></header>
+
+<section class="hero" id="top">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <svg class="flat" viewBox="0 0 564 540" aria-hidden="true"><use href="#mark"/></svg>
+  <div class="wrap">
+    <div>
+      <h1 data-en="All your servers in one place">كل سيرفراتك بمكان واحد</h1>
+      <p class="lead" data-en="CSC is a desktop app that connects to your Linux servers over SSH. See how they are doing, deploy your projects, edit files, and open a terminal only when you want one.">CSC تطبيق على جهازك يتصل بسيرفرات Linux مالتك عن طريق SSH. تشوف حالتها، تسوي Deploy لمشاريعك، تعدّل ملفاتها، وتفتح التيرمنال بس وقت ما تريده.</p>
+      <div class="cta"><a class="btn main" href="#download" data-en="Download CSC">نزّل CSC</a><a class="btn ghost" href="#app" data-en="Try it here">جرّبه هنا</a></div>
+      <p class="ver" data-en="v0.1.0 for macOS, Windows and Linux">الإصدار v0.1.0 لأنظمة macOS و Windows و Linux</p>
+    </div>
+    <div class="stage" id="stage"></div>
+  </div>
+  <button id="plug" type="button" data-on="0"><span></span></button>
+  <p id="count" role="status"></p>
+</section>
+
+<main id="page">
+  <svg id="run" aria-hidden="true"><path stroke="#3d3852" stroke-width="14"/><path stroke="#0a0911" stroke-width="11"/><path stroke="#3a3556" stroke-width="4"/><path id="lit" stroke="#7fe0bf" stroke-width="4"/></svg>
+
+  <section class="band" id="app"><div class="wrap">
+    <h2 data-en="Go on, click around">اضغط وتجوّل بيه</h2>
+    <p class="lead" data-en="This is a small copy of CSC running in the page. Open the tabs, deploy a project, or type a command in the terminal.">هاي نسخة مصغّرة من CSC شغالة جوّة الصفحة. افتح التبويبات، سوّي Deploy لمشروع، أو اكتب أمر بالتيرمنال.</p>
+    <div class="app" dir="ltr" lang="en">
+      <div class="side"><div class="lights"><i></i><i></i><i></i></div><span class="brand"><svg viewBox="0 0 564 540" aria-hidden="true"><use href="#mark"/></svg>CSC</span><small>Servers</small><div id="srv" style="display:contents"></div></div>
+      <div class="view"><div class="vh"><div><b id="sname"></b><span class="mono" id="saddr"></span></div><span><i class="dot"></i>Connected</span></div>
+        <div class="tabs" role="tablist" id="tabs" aria-label="CSC"></div><div class="pane" id="pane" role="tabpanel" tabindex="0"></div></div>
+    </div>
+    <p class="note" data-en="Sample servers and numbers.">السيرفرات والأرقام هنا للتجربة فقط.</p>
+  </div></section>
+
+  <section class="band lav" id="deploy"><div class="wrap">
+    <div class="dep"><div>
+      <h2 data-en="Deploy with one button">Deploy بضغطة وحدة</h2>
+      <p class="lead" data-en="From the database backup to the Nginx reload, in order, with the output in front of you. If a step fails, everything after it stops.">من النسخة الاحتياطية للداتابيس لحد إعادة تحميل Nginx، بالترتيب والمخرجات كدامك. إذا فشلت خطوة، يوقف وما يكمل على اللي بعدها.</p>
+    </div><div class="cta"><button class="btn dk" id="go" type="button" data-en="Run the deploy">شغّل الـ Deploy</button><button class="btn ln" id="fail" type="button" data-en="Make it fail">خلّيه يفشل</button></div></div>
+    <ol class="steps" id="steps"></ol>
+    <div class="con" id="con" tabindex="0" role="log" aria-label="Deploy output"></div>
+    <p class="note" data-en="A simulation. You choose the steps for each project, and your PM2 processes have to exist already.">هاي محاكاة. الخطوات تختارها لكل مشروع، وعمليات PM2 لازم تكون موجودة من قبل.</p>
+  </div></section>
+
+  <section class="band" id="import"><div class="wrap">
+    <h2 data-en="It finds what you already have">يلكي الموجود عندك وحده</h2>
+    <p class="lead" data-en="No long forms. Bring your servers and projects in from where they are.">بدون ما تعبّي معلومات من جديد. جيب سيرفراتك ومشاريعك من مكانها.</p>
+    <div class="imp" id="imp"><svg id="wires" aria-hidden="true"></svg>
+      <ul class="src">
+        <li><h3>Termius</h3><p data-en="Your hosts, with their saved passwords and keys.">سيرفراتك ويا كلمات السر والمفاتيح المحفوظة.</p></li>
+        <li><h3><code>~/.ssh/config</code></h3><p data-en="The servers already in your SSH file.">السيرفرات المسجلة بملف SSH مالتك.</p></li>
+        <li><h3>PM2</h3><p data-en="Every running project, added from a list.">كل مشروع شغال، تضيفه من قائمة.</p></li>
+        <li><h3 data-en="Nginx and Docker Compose">Nginx و Docker Compose</h3><p data-en="Projects with their port and domain, where they can be found.">المشاريع ويا البورت والدومين، إذا كانوا معروفين.</p></li>
+      </ul>
+      <div class="core"><svg viewBox="0 0 564 540" aria-hidden="true"><use href="#mark"/></svg></div>
+    </div>
+  </div></section>
+
+  <section class="band mint" id="privacy"><div class="wrap">
+    <h2 data-en="Your data stays on your computer">بياناتك تبقى على جهازك</h2>
+    <p class="lead" data-en="There is no account and no cloud in the middle. Only your computer, an SSH connection, and your server.">ماكو حساب تسجّله وماكو كلاود بالنص. بس جهازك، واتصال SSH، وسيرفرك.</p>
+    <svg class="pic" viewBox="0 0 1200 380" role="img" aria-label="Laptop, SSH, server" direction="ltr">
+      <ellipse cx="230" cy="352" rx="235" ry="16" fill="#4fb795"/><ellipse cx="985" cy="352" rx="200" ry="16" fill="#4fb795"/>
+      <path d="M414 330C560 330 520 190 640 190S760 296 840 296" fill="none" stroke="#07251c" stroke-width="22" stroke-linecap="round"/><path d="M414 330C560 330 520 190 640 190S760 296 840 296" fill="none" stroke="#e9fff7" stroke-width="5" stroke-dasharray="2 22" stroke-linecap="round"/>
+      <rect x="70" y="70" width="320" height="222" rx="20" fill="#07251c"/><rect x="84" y="84" width="292" height="194" rx="9" fill="#1b1730"/><path d="M84 93a9 9 0 0 1 9-9h150L130 278H93a9 9 0 0 1-9-9z" fill="#282244"/>
+      <svg x="170" y="118" width="120" height="126" viewBox="0 0 564 540"><use href="#mark"/></svg>
+      <path d="M36 296h388l22 36a14 14 0 0 1-12 20H26a14 14 0 0 1-12-20z" fill="#123c2f"/><path d="M36 296h388l5 9H31z" fill="#2a6b56"/><path d="M180 296h100l-8 13h-84z" fill="#07251c"/>
+      <g><rect x="840" y="36" width="290" height="316" rx="22" fill="#07251c"/><path d="M862 36h246a22 22 0 0 1 22 22v8H840v-8a22 22 0 0 1 22-22z" fill="#2a6b56"/>
+      <g fill="#1b1730"><rect x="860" y="84" width="250" height="72" rx="10"/><rect x="860" y="168" width="250" height="72" rx="10"/><rect x="860" y="252" width="250" height="72" rx="10"/></g>
+      <g stroke="#4a4470" stroke-width="7" stroke-linecap="round"><path d="M882 106v28M900 106v28M918 106v28M936 106v28M954 106v28M882 190v28M900 190v28M918 190v28M936 190v28M954 190v28M882 274v28M900 274v28M918 274v28M936 274v28M954 274v28"/></g>
+      <g fill="#7fe0bf"><circle cx="1086" cy="120" r="9"/><circle cx="1086" cy="204" r="9"/><circle cx="1086" cy="288" r="9"/></g><g fill="#bab3ff"><circle cx="1058" cy="120" r="9"/><circle cx="1058" cy="204" r="9"/><circle cx="1058" cy="288" r="9"/></g></g>
+      <g><path d="M606 168v-34a34 34 0 0 1 68 0v34" fill="none" stroke="#07251c" stroke-width="16"/><rect x="582" y="160" width="116" height="92" rx="20" fill="#07251c"/><path d="M582 180a20 20 0 0 1 20-20h50l-34 92h-16a20 20 0 0 1-20-20z" fill="#123c2f"/><text x="640" y="217" text-anchor="middle" fill="#e9fff7" font-family="IBM Plex Mono,monospace" font-weight="500" font-size="32">SSH</text></g>
+    </svg>
+    <div class="facts">
+      <div><h3 data-en="Passwords are encrypted">كلمات السر مشفّرة</h3><p data-en="With your operating system's own key store. On Linux without a keyring, they are kept only until you close the app.">بمخزن المفاتيح مال نظام جهازك. وعلى Linux بدون Keyring تبقى بس لحد ما تسد التطبيق.</p></div>
+      <div><h3 data-en="Nothing to install on the server">ما ينصّب شي على السيرفر</h3><p data-en="CSC uses the SSH access you already have. No agent and no open port to add.">يستخدم وصول SSH الموجود عندك. ماكو برنامج إضافي ولا بورت جديد تفتحه.</p></div>
+      <div><h3 data-en="It checks who is answering">يتأكد من هوية السيرفر</h3><p data-en="It remembers each server's fingerprint and warns you if it changes.">يحفظ بصمة كل سيرفر وينبّهك إذا تغيّرت.</p></div>
+    </div>
+  </div></section>
+
+  <section class="band" id="download" style="padding-bottom:80px"><div class="wrap">
+    <h2 data-en="Plug in your first server">وصّل أول سيرفر</h2>
+    <p class="lead" data-en="This is the first release. The macOS and Windows files have not been fully tested yet, so tell us on GitHub if something goes wrong.">هذا أول إصدار. ملفات macOS و Windows بعدها ما مجرّبة بالكامل، فإذا صادفتك مشكلة بلّغنا على GitHub.</p>
+    <div class="os" role="tablist" id="os" dir="ltr"></div>
+    <div class="get"><div class="files" id="files"></div><div class="how" id="how"></div></div>
+  </div></section>
+  <footer><div id="end"><svg viewBox="0 0 564 540" aria-hidden="true"><use href="#mark"/></svg></div>
+    <p dir="ltr">CSC, Central Server Control</p>
+    <nav><a href="https://github.com/YaseenAlEnezi/CSC" data-en="Code">الكود</a><a href="https://github.com/YaseenAlEnezi/CSC/releases" data-en="Releases">الإصدارات</a><a href="https://github.com/YaseenAlEnezi/CSC/issues" data-en="Report a problem">بلّغ عن مشكلة</a></nav></footer>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let en=false; const L=(ar,e)=>en?e:ar;
+const onLang=[]; window.csc={L,onLang,still};
+
+/* ---------- language ---------- */
+const words=$$('[data-en]'); words.forEach(e=>e.dataset.ar=e.textContent);
+function setLang(v){
+  en=v; document.documentElement.lang=en?'en':'ar'; document.documentElement.dir=en?'ltr':'rtl';
+  words.forEach(e=>e.textContent=en?e.dataset.en:e.dataset.ar);
+  $('#lang').textContent=en?'العربية':'English'; $('#lang').lang=en?'ar':'en';
+  onLang.forEach(f=>f()); try{localStorage.cscLang=en?'en':'ar'}catch{}
+}
+$('#lang').onclick=()=>setLang(!en);
+
+/* ---------- app copy ---------- */
+const servers=[['web-01','203.0.113.10',34,58],['api-01','203.0.113.24',52,71],['db-01','198.51.100.7',21,64]];
+const tabs=['Overview','Projects','Services','Docker','PM2','Nginx','Files','Logs','Terminal'];
+const T={
+ Services:['Services',['Service','State','Description'],[['nginx','+running','A high performance web server'],['postgresql','+running','PostgreSQL database'],['redis-server','+running','Advanced key-value store'],['certbot.timer','-stopped','Renew certificates']]],
+ Docker:['Containers',['Name','State','Image','Ports'],[['shop-redis-1','+running','redis:7-alpine','6379'],['shop-minio-1','+running','minio/minio','9000'],['uptime-kuma','+running','uptime-kuma:1','3001']]],
+ PM2:['Processes',['Name','State','CPU','Memory','Restarts'],[['shop-api','+online','12%','214 MiB','2'],['shop-web','+online','6%','188 MiB','0'],['mail-worker','!errored','0%','0 MiB','16']]],
+ Nginx:['Sites',['Site','State','Domain'],[['shop','+enabled','shop.example.com'],['api','+enabled','api.example.com'],['old-blog','-disabled','blog.example.com']]],
+ Files:['/home/ubuntu/shop',['Name','Size','Changed'],[['prisma/','','2 hours ago'],['src/','','2 hours ago'],['.env','412 B','3 days ago'],['ecosystem.config.cjs','640 B','last month'],['package.json','1.8 KiB','yesterday']]]
+};
+let cur=0,tab='Overview',hist=[[],[]],timer,proj=[['shop-web',3000,'success','3 hours ago'],['shop-api',4000,'success','yesterday'],['admin',3001,'never','']];
+const cell=c=>{const k={'+':'','-':'off','!':'bad'}[c[0]];return k===undefined?esc(c):`<span class="st"><i class="dot ${k}"></i>${esc(c.slice(1))}</span>`};
+const table=([n,h,r])=>`<div class="box" style="margin:0"><h3>${n}</h3><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(x=>`<tr>${x.map(c=>`<td>${c?cell(c):''}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const area=(d,c)=>{const p=d.map((v,i)=>[i*300/(d.length-1),84-v*.8]);const l='M'+p.map(q=>q.map(n=>n.toFixed(1)).join(' ')).join('L');return `<svg viewBox="0 0 300 84" preserveAspectRatio="none"><path d="${l}V84H0Z" fill="${c}" opacity=".18"/><path d="${l}" fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`};
+const step=(v,mid)=>Math.max(5,Math.min(95,v+(Math.random()-.5)*12+(mid-v)*.12));
+function seed(){hist=[2,3].map(k=>{let v=servers[cur][k];return Array.from({length:30},()=>v=step(v,servers[cur][k]))});hist[1]=hist[1].map(v=>servers[cur][3]+(v-servers[cur][3])*.15)}
+function overview(){
+  const c=hist[0].at(-1),m=hist[1].at(-1),n=hist[0].map(v=>v*.7+12);
+  return `<div class="tiles"><div class="tile"><span>CPU</span><b>${Math.round(c)}%</b><span>4 cores</span>${area(hist[0],'#8f7ff0')}</div><div class="tile"><span>Memory</span><b>${Math.round(m)}%</b><span>${(m*.08).toFixed(1)} of 8 GiB</span>${area(hist[1],'#8f7ff0')}</div><div class="tile"><span>Network</span><b>${Math.round(n.at(-1)*9)}</b><span>KiB/s in</span>${area(n,'#1fa37f')}</div></div>
+  <div class="box"><h3>Disks</h3><table>${[['/',60,'31 GiB free'],['/boot/efi',6,'98 MiB free'],['/mnt/data',93,'13 GiB free']].map(d=>`<tr><td class="mono">${d[0]}</td><td style="width:45%"><span class="bar"><i class="${d[1]>90?'hot':''}" style="width:${d[1]}%"></i></span></td><td>${d[1]}%</td><td style="color:var(--dim)">${d[2]}</td></tr>`).join('')}</table></div>`}
+const st={success:'+success',running:'-running',never:''};
+const projects=()=>`<div class="box" style="margin:0"><h3>Projects</h3><table><tr><th>Project</th><th>Port</th><th>Last deploy</th><th></th></tr>${proj.map((p,i)=>`<tr><td>${p[0]}</td><td class="mono">${p[1]}</td><td>${p[2]==='never'?'Never':cell(st[p[2]])} <span style="color:var(--dim)">${p[3]}</span></td><td style="text-align:right"><button class="mini" data-dep="${i}" ${p[2]==='running'?'disabled':''}>Deploy</button></td></tr>`).join('')}</table></div>`;
+const paths=['/','/api/products','/api/cart','/login','/api/orders/218','/assets/app.js'];
+const logline=()=>{const s=Math.random()<.08?404:200,d=new Date();return `${d.toTimeString().slice(0,8)} <em>GET</em> ${paths[Math.random()*6|0]} ${s===200?'<em>200</em>':'<s>404</s>'} ${3+Math.random()*60|0}ms\n`};
+let term=[];
+const cmds={
+ help:()=>'ls  pwd  whoami  uptime  df -h  free -h  pm2 ls  git status  clear',
+ ls:()=>'<b>prisma</b>  <b>src</b>  ecosystem.config.cjs  package.json',pwd:()=>'/home/ubuntu/shop',whoami:()=>'ubuntu',
+ uptime:()=>' up 41 days,  6:12,  1 user,  load average: 0.42, 0.38, 0.31',
+ 'df -h':()=>'Filesystem  Size  Used  Avail  Use%  Mounted on\n/dev/vda1    78G   47G    31G   60%  /\n/dev/vdb1   196G  183G    13G   93%  /mnt/data',
+ 'free -h':()=>'       total   used   free\nMem:   7.8Gi  4.6Gi  1.1Gi\nSwap:  2.0Gi  310Mi  1.7Gi',
+ 'pm2 ls':()=>'shop-api     <em>online</em>   12%  214mb\nshop-web     <em>online</em>    6%  188mb\nmail-worker  <u>errored</u>   0%    0b',
+ 'git status':()=>'On branch main\nnothing to commit, working tree clean'};
+const prompt=()=>`<em>ubuntu@${servers[cur][0]}</em>:~/shop$`;
+function terminal(){
+  $('#pane').innerHTML=`<div class="log"><div id="tout"></div><label><span>${prompt()}</span><input id="tin" aria-label="Terminal" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label></div>`;
+  $('#tout').innerHTML=term.join('');const inp=$('#tin');
+  $('#pane').onclick=()=>{if(tab==='Terminal'&&!String(getSelection()))$('#tin')?.focus({preventScroll:true})};
+  inp.onkeydown=e=>{if(e.key!=='Enter')return;const v=inp.value.trim().replace(/\s+/g,' ');inp.value='';
+    if(v==='clear')term=[];else term.push(`<div>${prompt()} ${esc(v)}</div>`+(v?`<div>${Object.hasOwn(cmds,v)?cmds[v]():esc(v.split(' ')[0])+': not in this demo, type help'}</div>`:''));
+    $('#tout').innerHTML=term.join('');const b=inp.closest('.log');b.scrollTop=b.scrollHeight};
+}
+let seen=false;
+function draw(){
+  clearInterval(timer);
+  $('#srv').innerHTML=servers.map((s,i)=>`<button type="button" data-s="${i}" aria-pressed="${i===cur}"><i class="dot"></i>${s[0]}</button>`).join('');
+  $('#tabs').innerHTML=tabs.map(t=>`<button type="button" role="tab" aria-selected="${t===tab}" data-t="${t}">${t}</button>`).join('');
+  $('#sname').textContent=servers[cur][0];$('#saddr').textContent='ubuntu@'+servers[cur][1]+':22';
+  const p=$('#pane');
+  if(tab==='Overview'){p.innerHTML=overview();if(!still)timer=setInterval(()=>{if(!seen)return;hist[0].push(step(hist[0].at(-1),servers[cur][2]));hist[0].shift();p.innerHTML=overview()},1400)}
+  else if(tab==='Projects')p.innerHTML=projects();
+  else if(tab==='Logs'){p.innerHTML='<div class="log" id="lg"></div>';const g=$('#lg');g.innerHTML=Array.from({length:14},logline).join('');timer=setInterval(()=>{if(!seen)return;g.insertAdjacentHTML('beforeend',logline());while(g.childNodes.length>400)g.firstChild.remove();g.scrollTop=g.scrollHeight},700)}
+  else if(tab==='Terminal'){if(!term.length)term=[`<div>${prompt()} pm2 ls</div><div>${cmds['pm2 ls']()}</div>`];terminal()}
+  else p.innerHTML=table(T[tab]);
+}
+$('#srv').onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.s;term=[];seed();draw()}};
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){const x=$('#tabs').scrollLeft;tab=b.dataset.t;draw();$('#tabs').scrollLeft=x;$('#tabs [aria-selected=true]').focus({preventScroll:true})}};
+$('#tabs').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();tab=tabs[(tabs.indexOf(tab)+d+9)%9];draw();$('#tabs [aria-selected=true]').focus()}};
+$('#pane').addEventListener('click',e=>{const b=e.target.closest('[data-dep]');if(!b)return;const p=proj[b.dataset.dep];p[2]='running';p[3]='';if(tab==='Projects')$('#pane').innerHTML=projects();setTimeout(()=>{p[2]='success';p[3]='just now';if(tab==='Projects')$('#pane').innerHTML=projects()},2600)});
+new IntersectionObserver(x=>seen=x.at(-1).isIntersecting).observe($('#pane'));
+seed();draw();
+
+/* ---------- deploy ---------- */
+const S=[['Backup','pg_dump shop | gzip','<em>shop-1184.sql.gz, 18 MiB</em>'],['Git pull','git pull --ff-only','Updating a81f2c3..d90e114\n 14 files changed, 402 insertions(+), 88 deletions(-)'],['Install','npm ci','added 812 packages in 21s'],['Prisma','npx prisma migrate deploy','3 migrations found in prisma/migrations\n<em>All migrations have been successfully applied.</em>'],['Build','npm run build','<em>Compiled successfully</em>'],['PM2','pm2 restart shop-api','[PM2] [shop-api](0) <em>✓</em>'],['Nginx','nginx -t && systemctl reload nginx','<em>syntax is ok, test is successful</em>']];
+let running=false,states=['ok','ok','ok','run','','',''];
+const paint=()=>$('#steps').innerHTML=S.map((s,i)=>`<li data-s="${states[i]}"><i><svg class="y" viewBox="0 0 24 24"><path d="M5 13l5 5L20 7"/></svg><svg class="n" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></i>${s[0]}</li>`).join('');
+paint();
+$('#con').innerHTML=S.slice(0,4).map((s,i)=>`<b>$ ${s[1]}</b>\n${i<3?s[2]+'\n':''}`).join('');
+const nap=ms=>new Promise(r=>setTimeout(r,still?0:ms));
+async function run(bad){
+  if(running)return;running=true;$('#go').disabled=$('#fail').disabled=true;
+  const c=$('#con'),li=$$('#steps li');li.forEach(l=>l.dataset.s='');c.innerHTML='';
+  const say=h=>{c.insertAdjacentHTML('beforeend',h+'\n');c.scrollTop=c.scrollHeight};
+  await nap(400);
+  for(let i=0;i<S.length;i++){
+    li[i].dataset.s='run';say(`<b>$ ${S[i][1]}</b>`);await nap(750+(i%3)*200);
+    if(bad&&i===4){li[i].dataset.s='bad';say("<u>Type error: Property 'total' does not exist on type 'Order'.</u>");say('<u>'+esc('Build failed. PM2 and Nginx were not touched.')+'</u>');break}
+    li[i].dataset.s='ok';say(S[i][2]);await nap(180);
+    if(i===S.length-1)say('<em>Deploy finished.</em>');
+  }
+  running=false;$('#go').disabled=$('#fail').disabled=false;
+}
+$('#go').onclick=()=>run(false);$('#fail').onclick=()=>run(true);
+
+/* ---------- download ---------- */
+const base='https://github.com/YaseenAlEnezi/CSC/releases/download/v0.1.0/CSC-0.1.0-';
+const OS={
+ macOS:{f:[['Apple Silicon','mac-arm64.zip',117],['Intel','mac-x64.zip',123]],ar:'فك الضغط وانقل CSC لمجلد Applications. التطبيق ما موقّع بشهادة Apple، فشغّل هذا الأمر مرة وحدة قبل ما تفتحه:',en:'Unzip it and move CSC to Applications. The app is not signed with an Apple certificate, so run this once before opening it:',c:'xattr -dr com.apple.quarantine /Applications/CSC.app'},
+ Windows:{f:[['Windows x64','win-x64.zip',148]],ar:'فك الضغط وشغّل CSC.exe. إذا طلع تحذير «Windows protected your PC» اضغط More info وبعدها Run anyway، لأن التطبيق ما موقّع.',en:'Unzip it and run CSC.exe. If "Windows protected your PC" appears, press More info, then Run anyway. It appears because the app is not signed.'},
+ Linux:{f:[['Debian, Ubuntu','linux-amd64.deb',98],['AppImage','linux-x86_64.AppImage',114]],ar:'على Ubuntu استخدم ملف <code>.deb</code> ونصّبه بهذا الأمر:',en:'On Ubuntu use the .deb file and install it with:',c:'sudo apt install ./CSC-0.1.0-linux-amd64.deb'}};
+const ua=navigator.userAgent;let os=/Windows/.test(ua)?'Windows':/Linux/.test(ua)&&!/Android/.test(ua)?'Linux':'macOS';
+function drawOS(){
+  $('#os').innerHTML=Object.keys(OS).map(o=>`<button type="button" role="tab" aria-selected="${o===os}" data-o="${o}">${o}</button>`).join('');
+  const o=OS[os];
+  $('#files').innerHTML=o.f.map(f=>`<a dir="ltr" href="${base+f[1]}"><span><b>${f[0]}</b><span class="mono">.${f[1].split('.').pop()}, ${f[2]} MB</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#down"/></svg></a>`).join('');
+  $('#how').innerHTML=`<h3>${L('أول مرة تفتحه','Opening it the first time')}</h3><p>${L(o.ar,o.en)}</p>`+(o.c?`<div class="cmd"><code>${o.c}</code><button type="button" id="copy">${L('نسخ','Copy')}</button></div>`:'');
+  if(o.c)$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(o.c);b.textContent=L('انتسخ','Copied')}catch{getSelection().selectAllChildren($('.cmd code'));b.textContent=L('محدّد','Selected')}};
+}
+$('#os').onclick=e=>{const b=e.target.closest('button');if(b){os=b.dataset.o;drawOS();$('#os [aria-selected=true]').focus({preventScroll:true})}};
+onLang.push(drawOS);
+
+/* ---------- cables ---------- */
+const lit=$('#lit');let len=0;
+function cable(){
+  const pg=$('#page'),o=pg.getBoundingClientRect(),W=o.width,g=($('#app .wrap').getBoundingClientRect().left-o.left);
+  const off=g<40?10:Math.min(g/2,64),lx=off,rx=W-off,bands=$$('.band').map(b=>b.getBoundingClientRect().top-o.top);
+  const st=$('#stage').getBoundingClientRect();
+  let x=csc.port??(st.left+st.width/2),d=`M${x} -4`;
+  bands.forEach((y,i)=>{const n=(i%2===0)===(document.dir==='rtl')?rx:lx,k=i?84:0,e=y+(i?84:110),m=(y-k+e)/2;d+=`L${x} ${y-k}C${x} ${m+20} ${n} ${m-20} ${n} ${e}`;x=n});
+  const h=$('#end').getBoundingClientRect(),hx=h.left+h.width/2-o.left,hy=h.top-o.top;
+  d+=`L${x} ${hy-190}C${x} ${hy-60} ${hx} ${hy-150} ${hx} ${hy}`;
+  $$('#run path').forEach(p=>p.setAttribute('d',d));len=lit.getTotalLength();lit.style.strokeDasharray=`${len} ${len}`;scroll();
+  const im=$('#imp'),b=im.getBoundingClientRect(),c=$('.core').getBoundingClientRect(),rtl=document.dir==='rtl';
+  const cx=(rtl?c.right:c.left)-b.left+(rtl?8:-8),cy=c.top+c.height/2-b.top;
+  $('#wires').innerHTML=$$('.src li').map((l,i)=>{const r=l.getBoundingClientRect(),x=(rtl?r.left:r.right)-b.left,y=r.top+r.height/2-b.top,m=(x+cx)/2,p=`M${x} ${y}C${m} ${y} ${m} ${cy} ${cx} ${cy}`;return `<path d="${p}"/><path class="f" d="${p}" style="animation-delay:${-i*.8}s"/>`}).join('');
+}
+function scroll(){
+  const r=$('#page').getBoundingClientRect(),f=Math.max(0,Math.min(1,(innerHeight*.72-r.top)/(r.height-innerHeight*.28-20)));
+  lit.style.strokeDashoffset=len*(1-f);$('#end').classList.toggle('lit',f>.985);
+}
+csc.cable=cable;
+addEventListener('scroll',scroll,{passive:true});
+new ResizeObserver(cable).observe($('#page'));onLang.push(cable);
+let saved;try{saved=localStorage.cscLang}catch{}
+setLang(saved==='en');
+document.fonts?.ready.then(cable);
+}
+</script>
+<script src="three.min.js"></script>
+<script>
+{
+/* The hub, three servers and their cables. The loose one can be plugged in. */
+const hero=document.querySelector('.hero'),stage=document.querySelector('#stage'),cv=document.querySelector('#gl'),btn=document.querySelector('#plug'),count=document.querySelector('#count');
+const {L,onLang,still}=window.csc;
+let R;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'})}catch{hero.classList.add('nogl')}
+if(R){
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),C=h=>new THREE.Color(h);
+const INK=C('#0d0c15'),LAV=C('#bab3ff'),MINT=C('#7fe0bf');
+R.setClearColor(INK);R.autoClear=false;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.15;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,200),root=new THREE.Group();scene.add(root);
+
+/* soft boxes that the glossy parts reflect */
+{const e=new THREE.Scene(),box=(c,i,x,y,z,w,h)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:C(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)};
+e.background=C('#0b0914');box('#ffffff',9,0,9,3,9,3);box('#a99cff',7,-9,3,3,3,9);box('#7fe0bf',4,9,2,2,2.4,8);box('#8f7ff0',3,0,2,-9,14,5);box('#ffffff',3,4,4,9,2,5);
+const p=new THREE.PMREMGenerator(R);scene.environment=p.fromScene(e,.03).texture;p.dispose()}
+const key=new THREE.DirectionalLight('#e9e4ff',2.2);key.position.set(-4,9,7);scene.add(key);
+const hubLight=new THREE.PointLight('#a99cff',60,16,2);hubLight.position.set(0,4.6,1.8);scene.add(hubLight);
+
+const std=(c,r,m,o)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...o});
+const mesh=(g,m,p,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+const rbox=(w,h,d,r,b=.03)=>{const s=new THREE.Shape(),x=w/2-b,y=h/2-b;r=Math.max(.01,r-b);s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);
+  const g=new THREE.ExtrudeGeometry(s,{depth:d-2*b,bevelThickness:b,bevelSize:b,bevelSegments:4,curveSegments:8});g.translate(0,0,-d/2+b);return g};
+const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.42)');g.addColorStop(.6,'rgba(255,255,255,.09)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const glow=(p,c,s,o,x,y,z)=>{const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));g.scale.setScalar(s);g.position.set(x,y,z);p.add(g);return g};
+
+/* the mark */
+const hub=new THREE.Group();root.add(hub);hub.position.y=5.25;
+const lavM=std('#a598ff',.2,.45,{emissive:'#6a5ad8',emissiveIntensity:.35}),nodes=[V(0,1.22,0),V(-1.12,-.76,0),V(1.12,-.76,0)];
+mesh(new THREE.SphereGeometry(.56,48,32),lavM,hub);
+const core=mesh(new THREE.SphereGeometry(.26,32,24),std('#0d5f49',.25,.2,{emissive:MINT,emissiveIntensity:.9}),hub,0,0,.4);
+for(const n of nodes){const t=mesh(new THREE.TorusGeometry(.35,.105,20,48),lavM,hub);t.position.copy(n);
+  const l=n.length()-.36,r=mesh(new THREE.CylinderGeometry(.1,.1,l,20),lavM,hub);r.position.copy(n).setLength(l/2);r.quaternion.setFromUnitVectors(V(0,1,0),n.clone().normalize())}
+const rings=[2.15,2.6].map((r,i)=>mesh(new THREE.TorusGeometry(r,i?.012:.028,12,120),std('#8f7ff0',.3,.8,{emissive:'#8f7ff0',emissiveIntensity:i?.35:.6}),hub,0,0,-.5));
+glow(root,'#7a68f0',13,.55,0,5.2,-3);glow(hub,'#bab3ff',4.6,.2,0,0,.1);
+
+/* servers */
+const G={body:rbox(2.5,1.62,2.1,.17,.05),face:rbox(2.28,1.4,.06,.1,.015),bay:rbox(.3,.53,.07,.05,.015),grip:new THREE.BoxGeometry(.15,.03,.03),led:new THREE.CylinderGeometry(.024,.024,.03,12).rotateX(Math.PI/2),slit:new THREE.BoxGeometry(.055,.012,1),foot:new THREE.CylinderGeometry(.12,.1,.1,16),port:rbox(.62,.16,.42,.07,.02),hole:rbox(.4,.06,.22,.04,.01)};
+const bodyM=std('#3a3459',.32,.75),faceM=std('#120f1e',.35,.6),bayM=std('#2a2542',.4,.7),gripM=std('#8d84c9',.3,.8),holeM=std('#050409',.8,.1);
+function server(name,x,z,ry,cpu,mem,disk){
+  const g=new THREE.Group();g.position.set(x,.91,z);g.rotation.y=ry;root.add(g);
+  mesh(G.body,bodyM,g);mesh(G.face,faceM,g,0,0,1.05);
+  for(const a of[-1,1])for(const b of[-1,1])mesh(G.foot,faceM,g,a*.95,-.86,b*.75);
+  for(let i=0;i<13;i++)mesh(G.slit,holeM,g,-.72+i*.12,.81,-.42);
+  const leds=[];
+  for(let r=0;r<2;r++)for(let c=0;c<3;c++){const X=-.92+c*.34,Y=.3-r*.6;mesh(G.bay,bayM,g,X,Y,1.09);mesh(G.grip,gripM,g,X,Y-.17,1.135);leds.push(mesh(G.led,std('#111',.4,0,{emissive:'#3fd8a4',emissiveIntensity:0}),g,X,Y+.17,1.13))}
+  const c=document.createElement('canvas');c.width=512;c.height=560;const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  mesh(new THREE.PlaneGeometry(1.06,1.16),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),g,.51,0,1.095);
+  const portM=std('#29243f',.35,.5,{emissive:'#8f7ff0',emissiveIntensity:.35});
+  mesh(G.port,portM,g,0,.88,.55);mesh(G.hole,holeM,g,0,.95,.55);
+  const pool=mesh(new THREE.PlaneGeometry(6.4,5),new THREE.MeshBasicMaterial({map:glowTex,color:MINT,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}),g,0,-.9,.9);pool.rotation.x=-Math.PI/2;
+  const halo=glow(g,MINT,1.7,0,0,1,.6);
+  const s={g,leds,portM,pool,halo,on:0,want:0,port:V(0,.96,.55),
+    lcd(){const k=c.getContext('2d'),up=s.want;k.fillStyle=up?'#17142a':'#0c0a14';k.fillRect(0,0,512,560);k.textAlign='left';k.fillStyle=up?'#f3f1fc':'#6f6990';k.font='500 74px "Readex Pro",sans-serif';k.fillText(name,36,98);
+      k.beginPath();k.arc(452,74,17,0,7);k.fillStyle=up?'#7fe0bf':'#4a4468';k.fill();
+      k.lineCap='round';k.lineWidth=20;
+      [['CPU',cpu],['RAM',mem],['Disk',disk]].forEach(([n,v],i)=>{const y=206+i*124;k.fillStyle=up?'#b4adcf':'#5a5478';k.font='500 46px "IBM Plex Sans",sans-serif';k.fillText(n,36,y);k.textAlign='right';k.fillStyle=up?'#f3f1fc':'#5a5478';k.fillText(up?Math.round(v*s.fill)+'%':'-',476,y);k.textAlign='left';
+        k.strokeStyle='#2c2745';k.beginPath();k.moveTo(46,y+38);k.lineTo(466,y+38);k.stroke();if(up&&s.fill>.02){k.strokeStyle=v>90?'#ff9ca8':'#a99cff';k.beginPath();k.moveTo(46,y+38);k.lineTo(46+420*v/100*s.fill,y+38);k.stroke()}});tex.needsUpdate=true},fill:0};
+  return s;
+}
+const narrow=innerWidth<=900,gap=narrow?2.95:3.35;
+const srv=[server('web-01',-gap,.2,.32,34,58,60),server('api-01',0,.9,0,52,71,47),server('db-01',gap,.2,-.32,21,64,93)];
+
+/* cables: points that keep their distance, drawn as a tube */
+const N=22,SEG=60,RAD=10;
+class Cable{
+  constructor(length){
+    this.l=length/(N-1);this.p=Array.from({length:N},()=>V(0,0,0));this.q=this.p.map(v=>v.clone());
+    const g=this.g=new THREE.BufferGeometry(),n=(SEG+1)*(RAD+1),ix=[];this.pos=new Float32Array(n*3);this.nor=new Float32Array(n*3);const uv=new Float32Array(n*2);
+    for(let i=0;i<=SEG;i++)for(let j=0;j<=RAD;j++){uv[(i*(RAD+1)+j)*2]=i/SEG;if(i<SEG&&j<RAD){const a=i*(RAD+1)+j,b=a+RAD+1;ix.push(a,b,a+1,b,b+1,a+1)}}
+    g.setAttribute('position',new THREE.BufferAttribute(this.pos,3));g.setAttribute('normal',new THREE.BufferAttribute(this.nor,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);
+    this.u={uT:{value:0},uOn:{value:0}};
+    const m=std('#241f3a',.38,.25);m.defines={USE_UV:''};m.onBeforeCompile=s=>{Object.assign(s.uniforms,this.u);s.fragmentShader='uniform float uT,uOn;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`float a=fract(vUv.x*1.5-uT);float w=smoothstep(.8,.985,a)*(1.-smoothstep(.985,1.,a));
+      totalEmissiveRadiance+=uOn*(vec3(.05,.42,.29)*.75+vec3(.55,1.,.82)*w*2.6)+(1.-uOn)*vec3(.09,.07,.2);`)};
+    this.m=new THREE.Mesh(g,m);this.m.frustumCulled=false;root.add(this.m);this.curve=new THREE.CatmullRomCurve3(this.p);
+  }
+  set(a,b){this.p.forEach((v,i)=>{const t=i/(N-1);v.lerpVectors(a,b,t);v.y-=Math.sin(t*Math.PI)*.5;this.q[i].copy(v)})}
+  sim(a,b){
+    const {p,q,l}=this;
+    for(let i=1;i<N;i++){const v=p[i],o=q[i],x=v.x,y=v.y,z=v.z;v.x+=(x-o.x)*.975;v.y+=(y-o.y)*.975-.0042;v.z+=(z-o.z)*.975;o.set(x,y,z);if(v.y<.1)v.y=.1}
+    const d=V(0,0,0);
+    for(let k=0;k<26;k++){p[0].copy(a);if(b)p[N-1].copy(b);
+      for(let i=0;i<N-1;i++){d.subVectors(p[i+1],p[i]);const e=d.length()||1e-6,f=(e-l)/e,ia=i===0?0:1,ib=i===N-2?(b?0:.35):1;if(ia+ib===0)continue;d.multiplyScalar(f/(ia+ib));p[i].addScaledVector(d,ia);p[i+1].addScaledVector(d,-ib)}}
+  }
+  mesh(){
+    const c=V(0,0,0),t=V(0,0,0),b=V(0,0,0),n=V(0,0,0),ref=V(.12,0,1).normalize(),r=.07;
+    for(let i=0;i<=SEG;i++){this.curve.getPoint(i/SEG,c);this.curve.getTangent(i/SEG,t);n.crossVectors(t,ref).normalize();b.crossVectors(n,t);
+      for(let j=0;j<=RAD;j++){const a=j/RAD*Math.PI*2,x=Math.cos(a),y=Math.sin(a),k=(i*(RAD+1)+j)*3,X=n.x*x+b.x*y,Y=n.y*x+b.y*y,Z=n.z*x+b.z*y;this.nor[k]=X;this.nor[k+1]=Y;this.nor[k+2]=Z;this.pos[k]=c.x+X*r;this.pos[k+1]=c.y+Y*r;this.pos[k+2]=c.z+Z*r}}
+    this.g.attributes.position.needsUpdate=this.g.attributes.normal.needsUpdate=true;
+  }
+}
+function plugMesh(){const g=new THREE.Group(),m=std('#cfc9ff',.22,.6,{emissive:'#8f7ff0',emissiveIntensity:.3}),d=std('#171328',.4,.5);
+  mesh(rbox(.42,.4,.28,.08,.025),m,g,0,.27,0);mesh(new THREE.CylinderGeometry(.075,.13,.24,18),d,g,0,.57,0);mesh(rbox(.3,.16,.16,.03,.01),std('#efe9d8',.25,.9),g,0,.03,0);root.add(g);return g}
+const from=[V(-1.12,4.12,.06),V(0,4.72,.2),V(1.12,4.12,.06)];
+const TIP=.66;                       // from the plug's tip to where its cable starts
+const cables=[new Cable(narrow?3.05:3.3),new Cable(2.45),new Cable(narrow?3.05:3.3)],plugs=cables.map(plugMesh);
+const ports=()=>srv.map(s=>s.g.localToWorld(s.port.clone()));
+let P,mode='hang',grab=V(0,0,0),at=V(0,0,0),T=0,burst=0;
+const LOOSE=2;
+function start(){root.updateMatrixWorld(true);P=ports();
+  [0,1].forEach(i=>{srv[i].want=1;srv[i].on=1;srv[i].fill=1;cables[i].u.uOn.value=1;cables[i].set(from[i],P[i].clone().add(V(0,TIP,0)))});
+  cables[2].set(from[2],V(2.0,2.7,1.9));srv.forEach(s=>s.lcd());
+  for(let i=0;i<260;i++)tick();}
+function connect(v){srv[LOOSE].want=v?1:0;if(v)burst=1;btn.dataset.on=v?'1':'0';label();srv[LOOSE].lcd()}
+function label(){const on=btn.dataset.on==='1';btn.firstElementChild.textContent=on?L('افصل الكيبل','Unplug'):L('وصّلني بالسيرفر','Plug me in');
+  count.innerHTML=`<i class="dot ${on?'':'off'}"></i>${L(on?'3 سيرفرات من 3 متصلة':'2 من 3 سيرفرات متصلة',on?'3 of 3 servers connected':'2 of 3 servers connected')}`}
+/* rest: the loose plug waits in the air beside its server, swaying a little */
+const rest=()=>V(gap*.5+.15+Math.sin(T*.9)*.07,2.05+Math.sin(T*1.3)*.05,2.0);
+function tick(){
+  T+=1/60;
+  const bob=still?0:Math.sin(T*.8)*.05;hub.position.y=5.25+bob;
+  for(let i=0;i<3;i++){
+    const a=from[i].clone();a.y+=bob;let tip=P[i];
+    if(i===LOOSE&&mode!=='on'){
+      const goal=mode==='drag'?grab:mode==='snap'?(Math.hypot(at.x-P[i].x,at.z-P[i].z)>.06?P[i].clone().add(V(0,.55,0)):P[i]):rest();
+      at.lerp(goal,mode==='drag'?.5:mode==='snap'?.16:.07);
+      const reach=cables[i].l*(N-1)*.985,off=at.clone().add(V(0,TIP,0)).sub(a);if(off.length()>reach){off.setLength(reach);at.copy(a).add(off).sub(V(0,TIP,0))}
+      if(mode==='snap'&&at.distanceTo(P[i])<.02){mode='on';connect(true)}
+      tip=at;
+    }
+    if(i===LOOSE&&mode==='on')at.copy(P[i]);
+    cables[i].sim(a,tip.clone().add(V(0,TIP,0)));plugs[i].position.copy(tip);
+    const s=srv[i],was=s.fill;s.on+=(s.want-s.on)*.07;s.fill+=(s.want-s.fill)*.05;if(Math.abs(was-s.fill)>.004)s.lcd();
+    cables[i].u.uOn.value=s.on;cables[i].u.uT.value=still?.3:T*.42;
+    s.portM.emissive.copy(C('#8f7ff0')).lerp(MINT,s.on);s.portM.emissiveIntensity=.35+s.on*.9+(i===LOOSE&&mode!=='on'?.8+.6*Math.sin(T*4):0);
+    s.pool.material.opacity=.2*s.on+(i===LOOSE?burst*.5:0);s.halo.material.opacity=.35*s.on+(i===LOOSE?burst*.6:0);
+    s.leds.forEach((l,j)=>{l.material.emissiveIntensity=s.on*(Math.sin(T*(3+j*1.7)+j*9+i*4)>-.35||still?1.15:.12)});
+  }
+  burst*=.95;core.material.emissiveIntensity=.9+burst*4;rings.forEach((r,i)=>r.scale.setScalar(1+burst*(.06+i*.1)));hubLight.intensity=60+burst*120;
+}
+
+/* glossy floor: the scene is drawn upside down first, then a dark sheet over it */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(120,80),new THREE.MeshBasicMaterial({color:INK,transparent:true,opacity:.8,toneMapped:false}));floor.rotation.x=-Math.PI/2;floor.visible=false;scene.add(floor);
+const camAt=V(0,3.55,0),look={x:0,y:0,tx:0,ty:0};let W,H,dist;
+function size(){
+  const h=hero.getBoundingClientRect(),s=stage.getBoundingClientRect();W=h.width;H=h.height;if(!W)return;
+  R.setPixelRatio(Math.min(devicePixelRatio,W<900?1.75:2));R.setSize(W,H,false);
+  const wide=W>900,per=Math.max((narrow?9.4:11)/(s.width+(wide?40:36)),(wide?9:8.6)/s.height);dist=per*H/2/Math.tan(cam.fov*Math.PI/360);
+  cam.aspect=W/H;const cx=s.left-h.left+s.width/2,cy=s.top-h.top+s.height/2;cam.setViewOffset(W,H,W/2-cx,H/2-cy,W,H);cam.updateProjectionMatrix();count.style.left=cx+'px';window.csc.port=cx;window.csc.cable();
+}
+function render(){
+  look.x+=(look.tx-look.x)*.05;look.y+=(look.ty-look.y)*.05;
+  const a=look.x*.22,e=.13+look.y*.07;cam.position.set(Math.sin(a)*Math.cos(e)*dist,camAt.y+Math.sin(e)*dist,Math.cos(a)*Math.cos(e)*dist);cam.lookAt(camAt);cam.updateMatrixWorld();
+  cables.forEach(c=>c.mesh());
+  R.clear();root.scale.y=-1;R.render(scene,cam);R.clearDepth();
+  root.visible=false;floor.visible=true;R.render(scene,cam);R.clearDepth();root.visible=true;floor.visible=false;
+  root.scale.y=1;R.render(scene,cam);
+  const v=at.clone().add(V(0,.25,0)).project(cam);btn.style.transform=`translate(${(v.x+1)*W/2}px,${(1-v.y)*H/2}px)`;
+}
+const ray=new THREE.Raycaster(),plane=new THREE.Plane(V(0,0,1),0);
+function point(e){const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/W*2-1,1-(e.clientY-r.top)/H*2),cam);
+  /* the plug moves on an upright sheet through its server's port */
+  plane.constant=-P[LOOSE].z;const o=V(0,0,0);return ray.ray.intersectPlane(plane,o)?o.sub(V(0,.25,0)):at.clone()}
+let down=null,moved=false;
+btn.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];moved=false;btn.setPointerCapture(e.pointerId)});
+btn.addEventListener('pointermove',e=>{if(!down)return;if(!moved&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<7)return;if(!moved){moved=true;if(mode==='on')connect(false);mode='drag'}
+  grab.copy(point(e));grab.y=Math.max(.2,grab.y);const p=P[LOOSE];if(Math.hypot(grab.x-p.x,grab.y-p.y)<.5)grab.lerp(p.clone().add(V(0,.12,0)),.75);wake()});
+const drop=()=>{if(!down)return;down=null;if(moved){const p=P[LOOSE];mode=Math.hypot(at.x-p.x,at.y-p.y)<1.15?'snap':'hang'}wake()};
+btn.addEventListener('pointerup',drop);btn.addEventListener('pointercancel',drop);
+btn.addEventListener('click',()=>{if(moved){moved=false;return}if(mode==='on'){connect(false);mode='hang'}else mode='snap';wake()});
+if(matchMedia('(hover:hover)').matches)hero.addEventListener('pointermove',e=>{if(down)return;look.tx=e.clientX/W*2-1;look.ty=e.clientY/H*2-1});
+onLang.push(()=>{label();requestAnimationFrame(()=>{size();if(still)render()})});
+
+let shown=true,raf=0,last=0,acc=0;
+function frame(t){raf=0;if(!shown)return;acc=Math.min(acc+(t-last)/1000,.05);last=t;while(acc>=1/60){tick();acc-=1/60}render();if(!still)raf=requestAnimationFrame(frame)}
+function wake(){if(still){for(let i=0;i<200;i++)tick();render()}else if(!raf&&shown){last=performance.now();raf=requestAnimationFrame(frame)}}
+start();label();size();
+new ResizeObserver(()=>{size();render()}).observe(hero);
+new IntersectionObserver(x=>{shown=x.at(-1).isIntersecting;if(shown)wake()}).observe(hero);
+document.fonts?.ready.then(()=>{srv.forEach(s=>s.lcd());if(still)render()});
+window.csc.test={tick,render,get mode(){return mode}};
+wake();
+}
+}
+</script>
+</body>
+</html>

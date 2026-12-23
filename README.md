@@ -53,6 +53,7 @@ src/main       Electron main process: window, IPC, stores, SSH, one folder per f
 src/preload    exposes window.csc, nothing else
 src/shared     channel names and error codes
 src/renderer   React: app shell, shared components (ui/), one folder per screen
+landing        the website: static files, no build step, not part of the app or its installers
 ```
 
 ### Adding a feature operation
@@ -77,3 +78,9 @@ build, `pm2 restart`, `nginx -t` and reload. It stops at the first failure.
 
 The Nginx tab works with `sites-available` and `sites-enabled` (Debian and Ubuntu). A change
 that fails `nginx -t` is undone.
+
+## Landing page
+
+`landing/` is the website. Open `landing/index.html` in a browser to see it, and copy the
+folder to any web server to publish it. On a new release, change the version, file names and
+sizes near `const base=` in `index.html`, and the version under the main title.
