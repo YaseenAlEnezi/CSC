@@ -54,23 +54,17 @@ export function UpdateNotice() {
           <p>CSC {info.available} is available.</p>
           {percent !== null ? (
             <progress max="100" value={percent} aria-label="Downloading the update" />
+          ) : info.blocked ? (
+            <>
+              <p className="update-why">{info.blocked}</p>
+              <Button compact variant="secondary" onClick={() => call('update:open')}>
+                Open download page
+              </Button>
+            </>
           ) : (
-            <div className="row">
-              {info.canInstall ? (
-                <Button compact onClick={() => setAsking(true)}>
-                  Update
-                </Button>
-              ) : (
-                <Button compact onClick={() => call('update:open')}>
-                  Download
-                </Button>
-              )}
-              {info.canInstall && (
-                <Button compact variant="quiet" onClick={() => call('update:open')}>
-                  What’s new
-                </Button>
-              )}
-            </div>
+            <Button compact onClick={() => setAsking(true)}>
+              Update
+            </Button>
           )}
         </div>
       )}
@@ -90,6 +84,7 @@ export function UpdateNotice() {
           </>
         }
       >
+        {info.notes && <pre className="update-notes" dir="auto">{info.notes}</pre>}
         <p>CSC restarts, so open terminals and running deploys on your screen are closed.</p>
         <p>
           Your servers stay. If macOS asks to use “CSC Safe Storage” afterwards, type your Mac password and

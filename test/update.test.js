@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { manifest, releaseKey } from '../scripts/sign.mjs'
-import { appBundle, installUpdate } from '../src/main/features/update/install.js'
+import { appBundle, cleanUp, installUpdate } from '../src/main/features/update/install.js'
 import { isNewer, latestRelease, signedFile } from '../src/main/features/update/release.js'
 
 const base = 'https://github.com/YaseenAlEnezi/CSC/releases/download/v0.2.0/'
@@ -86,6 +86,14 @@ describe('installing', () => {
     await expect(done).rejects.toThrow('not the released one')
     expect(await readFile(join(bundle, 'version'), 'utf8')).toBe('old')
     expect((await readdir(dir)).filter((name) => name.startsWith('CSC.app'))).toEqual(['CSC.app'])
+  })
+
+  it('removes what an update left behind', async () => {
+    const work = join(dir, 'work')
+    await mkdir(join(dir, 'CSC.app.old'))
+    await mkdir(work)
+    await cleanUp(join(dir, 'CSC.app', 'Contents', 'MacOS', 'CSC'), work)
+    expect((await readdir(dir)).filter((name) => name === 'work' || name.endsWith('.old'))).toEqual([])
   })
 
   it('does not replace an app that macOS runs from a temporary copy', async () => {

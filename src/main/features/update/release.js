@@ -33,7 +33,7 @@ async function get(fetch, url) {
   return response.json()
 }
 
-/** The latest published release: `{ version, assets: [{ name, url }] }`. */
+/** The latest published release: `{ version, notes, assets: [{ name, url }] }`. */
 export async function latestRelease(fetch) {
   const release = await get(fetch, LATEST)
   const version = String(release.tag_name ?? '').replace(/^v/, '')
@@ -41,7 +41,9 @@ export async function latestRelease(fetch) {
   const assets = (release.assets ?? [])
     .map((asset) => ({ name: asset.name, url: String(asset.browser_download_url) }))
     .filter((asset) => asset.url.startsWith(DOWNLOADS))
-  return { version, assets }
+  // The notes end with how to install by hand, which the app does not need to show.
+  const notes = String(release.body ?? '').split('## Install')[0].replace('## Changes', '').trim()
+  return { version, assets, notes }
 }
 
 /**

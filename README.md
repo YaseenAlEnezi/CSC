@@ -44,8 +44,8 @@ it continues. The landing page picks up the new release by itself.
 ### Updates
 
 An installed copy looks for a new release when it opens and every six hours. On macOS,
-**Update** downloads it, checks it and restarts into it. On Windows and Linux the button opens
-the download page. Versions 0.1.0 and 0.1.1 cannot do this, so install the next one by hand.
+**Update** downloads it, checks it and restarts into it. Where that cannot work (Windows, Linux,
+or a Mac copy outside Applications), the app says why and offers the download page. Versions 0.1.0 and 0.1.1 cannot do this, so install the next one by hand.
 
 The first release creates `~/.csc-release-key.pem` and puts its public half in the app. Macs
 install only what is signed with it, so **keep a copy of that file**: without it, everyone has

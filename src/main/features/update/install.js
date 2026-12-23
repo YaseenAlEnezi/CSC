@@ -5,7 +5,7 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { constants } from 'node:fs'
-import { access, mkdir, open, rename, rm, stat } from 'node:fs/promises'
+import { access, mkdir, open, rename, stat } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { CscError } from '../../../shared/errors.js'
@@ -13,6 +13,9 @@ import { CscError } from '../../../shared/errors.js'
 const run = promisify(execFile)
 // `ditto` keeps the links and the signature inside the app, which other unzip tools can lose.
 const ditto = (...args) => run('/usr/bin/ditto', args)
+// Electron's own `fs` treats the `app.asar` inside an app as a folder and cannot delete it,
+// so a copy of the app has to be removed by the system.
+const remove = (path) => run('/bin/rm', ['-rf', path])
 
 /** The `.app` that is running, or a reason why it cannot be replaced. */
 export async function appBundle(execPath) {
@@ -57,7 +60,7 @@ export async function installUpdate({ fetch, file, bundle, workDir, onProgress, 
   const extract = unpack ?? ((zip, dir) => ditto('-x', '-k', zip, dir))
   const next = `${bundle}.new`
   const old = `${bundle}.old`
-  await rm(workDir, { recursive: true, force: true })
+  await remove(workDir)
   await mkdir(workDir, { recursive: true, mode: 0o700 })
   try {
     const zip = join(workDir, 'update.zip')
@@ -68,8 +71,8 @@ export async function installUpdate({ fetch, file, bundle, workDir, onProgress, 
       throw new CscError('COMMAND_FAILED', 'The download does not contain CSC.')
     }
     // Both renames below stay inside one folder, so neither can stop halfway.
-    await rm(next, { recursive: true, force: true })
-    await rm(old, { recursive: true, force: true })
+    await remove(next)
+    await remove(old)
     await (unpack ? rename(unpacked, next) : ditto(unpacked, next))
     await rename(bundle, old)
     try {
@@ -79,11 +82,11 @@ export async function installUpdate({ fetch, file, bundle, workDir, onProgress, 
       throw error
     }
   } finally {
-    await rm(next, { recursive: true, force: true })
-    await rm(workDir, { recursive: true, force: true })
+    await remove(next)
+    await remove(workDir)
   }
 }
 
-/** Removes the app that the last update replaced. */
-export const removeOld = (execPath) =>
-  rm(`${resolve(execPath, '../../..')}.old`, { recursive: true, force: true }).catch(() => {})
+/** Removes what the last update left: the app it replaced and the downloaded files. */
+export const cleanUp = (execPath, workDir) =>
+  Promise.all([remove(`${resolve(execPath, '../../..')}.old`), remove(workDir)]).catch(() => {})

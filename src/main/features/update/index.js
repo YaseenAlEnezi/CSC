@@ -5,7 +5,7 @@
 import { join } from 'node:path'
 import { CscError } from '../../../shared/errors.js'
 import { UPDATE_PUBLIC_KEY } from '../../../shared/update-key.js'
-import { appBundle, installUpdate, removeOld } from './install.js'
+import { appBundle, cleanUp, installUpdate } from './install.js'
 import { RELEASES_PAGE, isNewer, latestRelease, signedFile } from './release.js'
 
 // Imported when first used, so that this module also loads under plain Node in tests.
@@ -13,10 +13,24 @@ const electron = () => import('electron')
 
 export function register({ ipc }) {
   let installing = false
-  const canInstall = (app) => app.isPackaged && process.platform === 'darwin' && UPDATE_PUBLIC_KEY !== ''
+  /** Why this copy cannot install an update itself, or null when it can. */
+  async function blocked() {
+    if (process.platform !== 'darwin') return 'Updating inside the app works only on macOS for now.'
+    if (UPDATE_PUBLIC_KEY === '') {
+      return 'This copy was built by hand, so it cannot update itself. Install the released version once.'
+    }
+    try {
+      await appBundle(process.execPath)
+      return null
+    } catch (error) {
+      return error.message
+    }
+  }
 
   electron().then(({ app }) => {
-    if (app?.isPackaged && process.platform === 'darwin') removeOld(process.execPath)
+    if (app?.isPackaged && process.platform === 'darwin') {
+      cleanUp(process.execPath, join(app.getPath('userData'), 'update'))
+    }
   })
 
   ipc.handle('update:check', async () => {
@@ -26,12 +40,13 @@ export function register({ ipc }) {
     if (!app.isPackaged) return { current, packaged: false, available: null }
     const release = await latestRelease(net.fetch)
     const available = isNewer(release.version, current) ? release.version : null
-    return { current, packaged: true, available, canInstall: canInstall(app) }
+    return { current, packaged: true, available, notes: release.notes, blocked: await blocked() }
   })
 
   ipc.handle('update:install', async () => {
     const { app, net } = await electron()
-    if (!canInstall(app)) throw new CscError('INVALID_INPUT', 'This copy cannot update itself.')
+    const reason = app.isPackaged ? await blocked() : 'A copy run from the source is updated with git.'
+    if (reason) throw new CscError('INVALID_INPUT', reason)
     if (installing) throw new CscError('INVALID_INPUT', 'An update is already being installed.')
     installing = true
     try {
