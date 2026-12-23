@@ -1,12 +1,22 @@
 import { useCallback, useState } from 'react'
-import { Activity, RefreshCw } from 'lucide-react'
+import { Activity, Play, RefreshCw, RotateCw, Save, ScrollText, Square, Zap } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, ConfirmDialog, EmptyState, ErrorState, StatusBadge, Table, useToast } from '../../ui/index.js'
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  Loading,
+  StatusBadge,
+  Table,
+  useToast,
+} from '../../ui/index.js'
+import { Offline } from '../connection/index.jsx'
 import { LogPanel } from '../docker/LogPanel.jsx'
 import { useResource } from '../docker/useResource.js'
 import { formatBytes, formatUptime } from './format.js'
-import '../docker/docker.css'
 
 const TONES = { online: 'success', launching: 'info', stopping: 'info', errored: 'danger' }
 const CONFIRM = {
@@ -52,14 +62,14 @@ function PM2Screen({ server, active }) {
   )
 
   if (!connected) {
-    return <EmptyState icon={Activity} title="PM2" message="Connect to the server to see its processes." />
+    return <Offline server={server} icon={Activity} title="PM2" message="Connect to the server to see its processes." />
   }
   if (logs) {
     return (
       <LogPanel
         channel="pm2:logs"
         payload={{ serverId: server.id, id: logs.id }}
-        title={`Logs: ${logs.name}`}
+        title={logs.name}
         onClose={() => setLogs(null)}
       />
     )
@@ -84,16 +94,15 @@ function PM2Screen({ server, active }) {
     )
   }
 
-  const button = (action, label, item, variant = 'secondary') => (
-    <Button
+  const button = (action, label, icon, item, variant = 'quiet') => (
+    <IconButton
+      icon={icon}
+      label={label}
+      target={item.name}
       variant={variant}
-      compact
       disabled={busy}
-      aria-label={`${label} ${item.name}`}
       onClick={() => ask(action, item)}
-    >
-      {label}
-    </Button>
+    />
   )
   const columns = [
     {
@@ -101,7 +110,7 @@ function PM2Screen({ server, active }) {
       header: 'Process',
       render: (item) => (
         <>
-          {item.name}
+          <span className="title">{item.name}</span>
           <span className="sub">
             #{item.id} · {item.mode}
             {item.namespace !== 'default' && ` · ${item.namespace}`}
@@ -120,26 +129,31 @@ function PM2Screen({ server, active }) {
       header: 'Memory',
       render: (item) => <span className="number">{formatBytes(item.memory)}</span>,
     },
-    { key: 'restarts', header: 'Restarts' },
-    { key: 'uptimeMs', header: 'Uptime', render: (item) => formatUptime(item.uptimeMs) },
+    { key: 'restarts', header: 'Restarts', render: (item) => <span className="number">{item.restarts}</span> },
+    { key: 'uptimeMs', header: 'Uptime', render: (item) => <span className="number">{formatUptime(item.uptimeMs)}</span> },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
+      end: true,
       searchText: () => '',
       render: (item) => (
         <div className="actions">
           {item.status === 'online' || item.status === 'launching' ? (
             <>
-              {button('stop', 'Stop', item, 'destructive')}
-              {button('restart', 'Restart', item)}
-              {button('reload', 'Reload', item)}
+              {button('reload', 'Reload', Zap, item)}
+              {button('restart', 'Restart', RotateCw, item)}
+              {button('stop', 'Stop', Square, item, 'destructive')}
             </>
           ) : (
-            button('start', 'Start', item)
+            button('start', 'Start', Play, item)
           )}
-          <Button variant="quiet" compact aria-label={`Logs of ${item.name}`} onClick={() => setLogs(item)}>
-            Logs
-          </Button>
+          <IconButton
+            icon={ScrollText}
+            label="Logs of"
+            target={item.name}
+            data-tip="Logs"
+            onClick={() => setLogs(item)}
+          />
         </div>
       ),
     },
@@ -147,31 +161,37 @@ function PM2Screen({ server, active }) {
 
   return (
     <>
-      <div className="resource-head">
-        <h2>PM2</h2>
-        <div className="toolbar">
-          <Button variant="secondary" compact disabled={busy || !list.data} onClick={() => ask('save')}>
-            Save list
-          </Button>
-          <Button variant="secondary" compact onClick={list.reload}>
-            <RefreshCw size={13} aria-hidden /> Refresh
-          </Button>
-        </div>
-      </div>
       {list.error && (
-        <p className="danger" role="alert">
+        <p className="notice danger" role="alert">
           {list.error.message} Press Refresh to try again.
         </p>
       )}
-      {!list.data && <p className="muted">Loading processes…</p>}
+      {!list.data && (
+        <>
+          <h2>PM2</h2>
+          <Loading label="Loading processes…" />
+        </>
+      )}
       {list.data && (
         <Table
+          title="PM2"
           columns={columns}
           rows={list.data.processes}
           rowKey={(item) => String(item.id)}
           searchLabel="Search processes"
           emptyMessage="PM2 has no processes."
-        />
+        >
+          <Button
+            variant="secondary"
+            compact
+            data-tip="Restore these processes after the server restarts"
+            disabled={busy}
+            onClick={() => ask('save')}
+          >
+            <Save size={14} aria-hidden /> Save list
+          </Button>
+          <IconButton icon={RefreshCw} label="Refresh" onClick={list.reload} />
+        </Table>
       )}
       <ConfirmDialog
         open={pending !== null}

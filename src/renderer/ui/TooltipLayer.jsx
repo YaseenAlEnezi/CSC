@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { place } from './usePopup.js'
 
+/** In a wide window the tabs already show the name that their tip would repeat. */
+const repeats = (element) => {
+  const label = element.querySelector('span')
+  return label?.textContent === element.dataset.tip && label.offsetWidth > 1
+}
+
 /** Draws the text of any `data-tip` attribute. Mounted once, for the whole app. */
 export function TooltipLayer() {
   const ref = useRef(null)
@@ -21,7 +27,7 @@ export function TooltipLayer() {
       if (!next) return
       target = next
       timer = setTimeout(() => {
-        if (!next.isConnected) return
+        if (!next.isConnected || repeats(next)) return
         tip.textContent = next.dataset.tip
         tip.showPopover()
         place(next, tip, { center: true })

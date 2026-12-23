@@ -1,20 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Cog } from 'lucide-react'
+import { Cog, Play, Power, PowerOff, RefreshCw, RotateCw, ScrollText, Square } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
 import { useNavigation } from '../../app/navigation.jsx'
 import {
-  Button,
   ConfirmDialog,
   EmptyState,
   ErrorState,
+  IconButton,
+  Loading,
+  Segmented,
   StatusBadge,
   Table,
   useToast,
 } from '../../ui/index.js'
+import { Offline } from '../connection/index.jsx'
 import { FILTERS, actionsFor, capital, confirmation } from './rules.js'
-import './services.css'
 
+const ICONS = { start: Play, stop: Square, restart: RotateCw, enable: Power, disable: PowerOff }
+const TIPS = { enable: 'Start at boot', disable: 'Do not start at boot' }
 const TONES = { active: 'success', failed: 'danger', activating: 'info', deactivating: 'info' }
 
 function ServicesScreen({ server }) {
@@ -23,7 +27,7 @@ function ServicesScreen({ server }) {
 
   if (!connected) {
     return (
-      <EmptyState icon={Cog} title="Services" message="Connect to the server to see its services." />
+      <Offline server={server} icon={Cog} title="Services" message="Connect to the server to see its services." />
     )
   }
   return <ServiceList server={server} />
@@ -78,7 +82,7 @@ function ServiceList({ server }) {
   }
 
   if (error && !data) return <ErrorState message={error} onRetry={load} />
-  if (!data) return <p className="muted">Loading services…</p>
+  if (!data) return <Loading label="Loading services…" />
   if (!data.available) {
     return (
       <EmptyState
@@ -96,10 +100,10 @@ function ServiceList({ server }) {
       searchText: (row) => `${row.name} ${row.description}`,
       render: (row) => (
         <>
-          <div className="services-name">{row.name}</div>
-          <div className="muted" dir="auto">
+          <span className="title">{row.name.replace(/\.service$/, '')}</span>
+          <span className="sub" dir="auto">
             {row.description}
-          </div>
+          </span>
         </>
       ),
     },
@@ -109,35 +113,35 @@ function ServiceList({ server }) {
       searchText: (row) => `${row.active} ${row.sub}`,
       render: (row) => (
         <StatusBadge tone={TONES[row.active]}>
-          {row.active} ({row.sub})
+          {row.active === 'active' ? row.sub : row.active}
         </StatusBadge>
       ),
     },
-    { key: 'boot', header: 'At boot', render: (row) => row.boot ?? '—' },
+    { key: 'boot', header: 'At boot', render: (row) => <span className="muted">{row.boot ?? '—'}</span> },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
+      end: true,
       searchText: () => '',
       render: (row) => (
-        <div className="services-actions">
+        <div className="actions">
           {actionsFor(row).map((action) => (
-            <Button
+            <IconButton
               key={action}
-              compact
-              variant={action === 'stop' || action === 'disable' ? 'destructive' : 'secondary'}
+              icon={ICONS[action]}
+              label={TIPS[action] ?? capital(action)}
+              target={row.name}
+              variant={action === 'stop' || action === 'disable' ? 'destructive' : 'quiet'}
               disabled={busy !== null}
               onClick={() => act(action, row.name)}
-            >
-              {capital(action)}
-            </Button>
+            />
           ))}
-          <Button
-            compact
-            variant="quiet"
+          <IconButton
+            icon={ScrollText}
+            label="Logs"
+            target={row.name}
             onClick={() => openServer(server.id, 'logs', { unit: row.name })}
-          >
-            Logs
-          </Button>
+          />
         </div>
       ),
     },
@@ -148,32 +152,30 @@ function ServiceList({ server }) {
   return (
     <>
       {error && (
-        <p className="danger" role="alert" dir="auto">
+        <p className="notice danger" role="alert" dir="auto">
           {error}
         </p>
       )}
       <Table
+        title="Services"
         columns={columns}
         rows={data.services.filter(match)}
         rowKey={(row) => row.name}
+        note={busy && `Working on ${busy}…`}
         searchLabel="Search services"
         emptyMessage={filter === 'all' ? 'No services.' : `No ${filter} services.`}
       >
-        {FILTERS.map((item) => (
-          <Button
-            key={item.id}
-            compact
-            variant={filter === item.id ? 'primary' : 'secondary'}
-            aria-pressed={filter === item.id}
-            onClick={() => setFilter(item.id)}
-          >
-            {item.label} ({data.services.filter(item.match).length})
-          </Button>
-        ))}
-        <Button compact variant="secondary" onClick={load}>
-          Refresh
-        </Button>
-        {busy && <span className="muted">Working on {busy}…</span>}
+        <Segmented
+          label="Show"
+          value={filter}
+          onChange={setFilter}
+          options={FILTERS.map((item) => ({
+            value: item.id,
+            label: item.label,
+            count: data.services.filter(item.match).length,
+          }))}
+        />
+        <IconButton icon={RefreshCw} label="Refresh" onClick={load} />
       </Table>
       <ConfirmDialog
         open={asking !== null}

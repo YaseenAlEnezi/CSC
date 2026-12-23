@@ -1,7 +1,4 @@
-.site-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
-.site-fields .field { margin: 0; }
-.site-text {
-  flex: 1; min-height: 260px; resize: none; padding: 10px 12px; background: #0b0c14; color: var(--text);
-  border: 1px solid var(--border); border-radius: var(--radius); font: 12px/1.55 var(--mono); white-space: pre;
-}
-.site-error { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px var(--mono); }
+.site-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.site-fields .field { flex: 1; min-width: 160px; margin: 0; }
+.site-text { flex: 1; min-height: 260px; }
+.site-error { display: block; white-space: pre-wrap; font: 12px/1.6 var(--mono); }

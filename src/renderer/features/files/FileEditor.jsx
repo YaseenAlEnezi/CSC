@@ -66,11 +66,11 @@ export function FileEditor({ server, file, onClose, onSaved }) {
           </>
         }
       >
-        <p className="muted files-path" dir="auto">
+        <p className="muted mono files-path" dir="auto">
           {file.path}
         </p>
         <textarea
-          className="files-editor"
+          className="code-editor files-editor"
           aria-label="File content"
           spellCheck={false}
           autoFocus

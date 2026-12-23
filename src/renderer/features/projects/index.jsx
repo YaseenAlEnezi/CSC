@@ -1,20 +1,33 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Rocket } from 'lucide-react'
+import { FolderPlus, FolderSearch, Globe, History as HistoryIcon, Layers, Pencil, Plus, Rocket, Trash2 } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
 import { useNavigation } from '../../app/navigation.jsx'
-import { Button, ConfirmDialog, Dialog, EmptyState, ErrorState, StatusBadge, Table, useToast } from '../../ui/index.js'
+import {
+  ago,
+  Button,
+  ConfirmDialog,
+  dateTime,
+  Dialog,
+  ErrorState,
+  IconButton,
+  Loading,
+  StatusBadge,
+  Table,
+  useToast,
+} from '../../ui/index.js'
+import { Offline } from '../connection/index.jsx'
 import { DeployView } from './DeployView.jsx'
 import { DiscoverDialog } from './DiscoverDialog.jsx'
 import { GroupForm } from './GroupForm.jsx'
 import { Pm2Select } from './Pm2Select.jsx'
 import { ProjectForm } from './ProjectForm.jsx'
+import { ProjectName } from './ProjectName.jsx'
 import { useDeploy } from './useDeploy.js'
 import '../docker/docker.css'
 import './projects.css'
 
 const TONES = { success: 'success', failed: 'danger', running: 'info' }
-const when = (value) => new Date(value).toLocaleString()
 
 function History({ project, entries, onClose }) {
   return (
@@ -41,7 +54,7 @@ function History({ project, entries, onClose }) {
           <tbody>
             {entries.map((entry) => (
               <tr key={entry.id}>
-                <td>{when(entry.startedAt)}</td>
+                <td>{dateTime(entry.startedAt)}</td>
                 <td>
                   <StatusBadge tone={TONES[entry.status]}>{entry.status}</StatusBadge>
                   {entry.status === 'failed' && ` at ${entry.step}`}
@@ -119,11 +132,11 @@ function ProjectsScreen({ server, active }) {
     return (
       <>
         <DeployView
-        run={deploy.run}
-        onCancel={() => attempt(deploy.cancel)}
-        onBack={deploy.close}
-        onRetry={() => run(target, title)}
-        onStash={() => setDialog({ kind: 'stash', target, title, projectId: deploy.run.failure.projectId })}
+          run={deploy.run}
+          onCancel={() => attempt(deploy.cancel)}
+          onBack={deploy.close}
+          onRetry={() => run(target, title)}
+          onStash={() => setDialog({ kind: 'stash', target, title, projectId: deploy.run.failure.projectId })}
         />
         <ConfirmDialog
           open={dialog?.kind === 'stash'}
@@ -142,27 +155,21 @@ function ProjectsScreen({ server, active }) {
     )
   }
   if (!connected) {
-    return <EmptyState icon={Rocket} title="Projects" message="Connect to the server to see its projects." />
+    return <Offline server={server} icon={Rocket} title="Projects" message="Connect to the server to see its projects." />
   }
   if (error && !data) return <ErrorState message={error.message} onRetry={reload} />
-  if (!data) return <p className="muted">Loading projects…</p>
+  if (!data) return <Loading label="Loading projects…" />
 
+  const home = server.username === 'root' ? '/root' : `/home/${server.username}`
   const columns = [
     {
       key: 'name',
       header: 'Project',
-      render: (project) => (
-        <>
-          {project.name}
-          <span className="sub">
-            <bdi dir="ltr">{project.folder}</bdi>
-          </span>
-        </>
-      ),
+      render: (project) => <ProjectName project={project} home={home} />,
       searchText: (project) => `${project.name} ${project.folder}`,
     },
-    { key: 'port', header: 'Port' },
-    { key: 'branch', header: 'Branch' },
+    { key: 'port', header: 'Port', render: (project) => <span className="number">{project.port || '–'}</span> },
+    { key: 'branch', header: 'Branch', render: (project) => <span className="mono">{project.branch}</span> },
     {
       key: 'pm2Name',
       header: 'PM2',
@@ -185,56 +192,65 @@ function ProjectsScreen({ server, active }) {
       searchText: () => '',
       render: (project) => {
         const last = data.history.find((entry) => entry.projectId === project.id)
-        if (!last) return <span className="muted">never</span>
+        if (!last) return <span className="muted">Never</span>
         return (
           <>
             <StatusBadge tone={TONES[last.status]}>{last.status}</StatusBadge>
-            <span className="sub">{when(last.startedAt)}</span>
+            <span className="sub nowrap" data-tip={dateTime(last.startedAt)}>
+              {ago(last.startedAt)}
+            </span>
           </>
         )
       },
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
+      end: true,
       searchText: () => '',
       render: (project) => (
         <div className="actions">
           <Button
+            variant="soft"
             compact
             disabled={project.deploying}
             aria-label={`Deploy ${project.name}`}
             onClick={() => setDialog({ kind: 'deploy', target: { projectId: project.id }, title: project.name })}
           >
-            Deploy
-          </Button>
-          <Button variant="secondary" compact onClick={() => setDialog({ kind: 'history', project })}>
-            History
-          </Button>
-          <Button variant="secondary" compact onClick={() => setDialog({ kind: 'edit', project })}>
-            Edit
+            <Rocket size={14} aria-hidden /> Deploy
           </Button>
           {project.domain && project.port && (
-            <Button
-              variant="quiet"
-              compact
+            <IconButton
+              icon={Globe}
+              label="Nginx site"
+              target={project.name}
               onClick={() =>
                 openServer(server.id, 'nginx', {
                   site: { name: project.domain.split(' ')[0].replace(/[^A-Za-z0-9.-]/g, '') || 'site', domain: project.domain, port: project.port },
                 })
               }
-            >
-              Nginx site
-            </Button>
+            />
           )}
-          <Button
+          <IconButton
+            icon={HistoryIcon}
+            label="History"
+            target={project.name}
+            onClick={() => setDialog({ kind: 'history', project })}
+          />
+          <IconButton
+            icon={Pencil}
+            label="Edit"
+            target={project.name}
+            onClick={() => setDialog({ kind: 'edit', project })}
+          />
+          <IconButton
+            icon={Trash2}
+            label="Remove"
+            target={project.name}
             variant="destructive"
-            compact
             disabled={project.deploying}
             onClick={() => setDialog({ kind: 'delete', project })}
-          >
-            Remove
-          </Button>
+          />
         </div>
       ),
     },
@@ -244,50 +260,65 @@ function ProjectsScreen({ server, active }) {
 
   return (
     <>
-      <div className="resource-head">
-        <h2>Projects</h2>
-        <div className="toolbar">
-          <Button compact onClick={() => setDialog({ kind: 'discover', source: 'PM2' })}>
-            Add from PM2
-          </Button>
-          <Button variant="secondary" compact onClick={() => setDialog({ kind: 'discover' })}>
-            Choose from server
-          </Button>
-          <Button variant="secondary" compact onClick={() => setDialog({ kind: 'edit' })}>
-            Add by hand
-          </Button>
-          <Button variant="secondary" compact disabled={!data.projects.length} onClick={() => setDialog({ kind: 'group' })}>
-            New group
-          </Button>
+      {data.groups.length > 0 && (
+        <div className="groups">
+          {data.groups.map((group) => (
+            <div key={group.id} className="panel group">
+              <div>
+                <span className="title" dir="auto">
+                  {group.name}
+                </span>
+                <span className="sub">{names(group.projectIds).join(', then ')}</span>
+              </div>
+              <Button
+                variant="soft"
+                compact
+                aria-label={`Deploy group ${group.name}`}
+                disabled={!group.projectIds.length}
+                onClick={() => setDialog({ kind: 'deploy', target: { groupId: group.id }, title: group.name })}
+              >
+                <Rocket size={14} aria-hidden /> Deploy all
+              </Button>
+              <IconButton
+                icon={Pencil}
+                label="Edit group"
+                target={group.name}
+                onClick={() => setDialog({ kind: 'group', group })}
+              />
+              <IconButton
+                icon={Trash2}
+                label="Remove group"
+                target={group.name}
+                variant="destructive"
+                onClick={() => setDialog({ kind: 'delete-group', group })}
+              />
+            </div>
+          ))}
         </div>
-      </div>
-      {pm2.problem && <p className="muted">{pm2.problem}</p>}
-      {data.groups.map((group) => (
-        <div key={group.id} className="toolbar">
-          <strong dir="auto">{group.name}</strong>
-          <span className="muted">{names(group.projectIds).join(', then ')}</span>
-          <Button
-            compact
-            disabled={!group.projectIds.length}
-            onClick={() => setDialog({ kind: 'deploy', target: { groupId: group.id }, title: group.name })}
-          >
-            Deploy group
-          </Button>
-          <Button variant="secondary" compact onClick={() => setDialog({ kind: 'group', group })}>
-            Edit group
-          </Button>
-          <Button variant="destructive" compact onClick={() => setDialog({ kind: 'delete-group', group })}>
-            Remove group
-          </Button>
-        </div>
-      ))}
+      )}
       <Table
+        title="Projects"
         columns={columns}
         rows={data.projects}
         rowKey={(project) => project.id}
         searchLabel="Search projects"
-        emptyMessage="No projects yet. Choose them from the server."
-      />
+        emptyMessage="No projects yet. Add them from PM2, or find them on the server."
+        note={pm2.problem}
+      >
+        <Button compact onClick={() => setDialog({ kind: 'discover', source: 'PM2' })}>
+          <Plus size={14} aria-hidden /> Add from PM2
+        </Button>
+        <Button variant="secondary" compact onClick={() => setDialog({ kind: 'discover' })}>
+          <FolderSearch size={14} aria-hidden /> Choose from server
+        </Button>
+        <IconButton icon={FolderPlus} label="Add by hand" onClick={() => setDialog({ kind: 'edit' })} />
+        <IconButton
+          icon={Layers}
+          label="New group"
+          disabled={!data.projects.length}
+          onClick={() => setDialog({ kind: 'group' })}
+        />
+      </Table>
 
       {dialog?.kind === 'discover' && (
         <DiscoverDialog
@@ -335,6 +366,7 @@ function ProjectsScreen({ server, active }) {
         title="Deploy now?"
         message="This updates the running app."
         confirmLabel="Deploy"
+        variant="primary"
         serverName={server.name}
         target={dialog?.title}
         onConfirm={() => {

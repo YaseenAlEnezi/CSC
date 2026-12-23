@@ -27,7 +27,7 @@ export function Dialog({ open, title, onClose, children, actions, className = ''
       {open && (
         <>
           <h2 id={titleId}>{title}</h2>
-          {children}
+          <div className="dialog-body">{children}</div>
           <div className="dialog-actions">{actions}</div>
         </>
       )}
@@ -35,7 +35,10 @@ export function Dialog({ open, title, onClose, children, actions, className = ''
   )
 }
 
-/** Names the server and the target, as every destructive action must. */
+/**
+ * Names the server and the target, as every destructive action must. `variant` is the
+ * look of the confirm button, for questions about something that destroys nothing.
+ */
 export function ConfirmDialog({
   open,
   title,
@@ -43,6 +46,7 @@ export function ConfirmDialog({
   target,
   message,
   confirmLabel,
+  variant = 'destructive',
   onConfirm,
   onCancel,
 }) {
@@ -56,7 +60,7 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onCancel} autoFocus>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={onConfirm}>
+          <Button variant={variant} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </>

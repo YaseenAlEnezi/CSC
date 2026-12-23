@@ -1,25 +1,28 @@
 import { useState } from 'react'
-import { Download, Pencil, Plus, Server } from 'lucide-react'
+import { Download, Plus } from 'lucide-react'
 import { call } from '../../app/api.js'
+import { useConnection } from '../../app/connection.jsx'
 import { useNavigation } from '../../app/navigation.jsx'
 import { useServers } from '../../app/servers.jsx'
-import { Button, Dialog, useToast } from '../../ui/index.js'
+import { Button, Dialog, IconButton, SearchInput, useToast } from '../../ui/index.js'
 import { groupServers } from './groups.js'
 import { importSummary } from './importSummary.js'
 import { ServerEditor } from './ServerEditor.jsx'
 import './servers.css'
 
-/** The sidebar's server list, with search, groups, editing and import. */
-export function ServerList({ selectedId, onSelect }) {
+/**
+ * The sidebar's server list, with search, groups and import. `editing` is the server
+ * dialog that is open, `{ server }`, or null.
+ */
+export function ServerList({ selectedId, onSelect, editing, onEdit }) {
   const { servers, loading, error, reload } = useServers()
   const { goHome } = useNavigation()
+  const { statusOf } = useConnection()
   const toast = useToast()
   const [query, setQuery] = useState('')
-  const [editing, setEditing] = useState(null) // null, or { server: Server | null }
   const [summary, setSummary] = useState(null)
   const [importing, setImporting] = useState(false)
 
-  const selected = servers.find((server) => server.id === selectedId) ?? null
   const groups = [...new Set(servers.map((server) => server.group).filter(Boolean))]
   const visible = groupServers(servers, query)
 
@@ -42,46 +45,16 @@ export function ServerList({ selectedId, onSelect }) {
       <div className="server-list">
         <div className="server-list-header">
           <h2>Servers</h2>
-          <Button
-            variant="quiet"
-            compact
-            aria-label="Add server"
-            data-tip="Add server"
-            onClick={() => setEditing({ server: null })}
-          >
-            <Plus size={15} aria-hidden />
-          </Button>
-          <Button
-            variant="quiet"
-            compact
-            aria-label="Import from SSH config"
-            data-tip="Import from ~/.ssh/config"
+          <IconButton
+            icon={Download}
+            label="Import from ~/.ssh/config"
             disabled={importing}
             onClick={importConfig}
-          >
-            <Download size={15} aria-hidden />
-          </Button>
-          <Button
-            variant="quiet"
-            compact
-            aria-label="Edit server"
-            data-tip="Edit the open server"
-            disabled={!selected}
-            onClick={() => setEditing({ server: selected })}
-          >
-            <Pencil size={15} aria-hidden />
-          </Button>
+          />
+          <IconButton icon={Plus} label="Add server" onClick={() => onEdit({ server: null })} />
         </div>
         {servers.length > 0 && (
-          <input
-            type="search"
-            className="control server-search"
-            dir="auto"
-            placeholder="Search servers"
-            aria-label="Search servers"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
+          <SearchInput label="Search servers" value={query} onChange={setQuery} />
         )}
         {error && <p className="danger">{error.message}</p>}
         {!loading && !error && servers.length === 0 && <p className="muted">None saved.</p>}
@@ -103,7 +76,8 @@ export function ServerList({ selectedId, onSelect }) {
                   aria-current={server.id === selectedId ? 'page' : undefined}
                   onClick={() => onSelect(server.id)}
                 >
-                  <Server size={16} aria-hidden /> <span dir="auto">{server.name}</span>
+                  <i className="dot" data-state={statusOf(server.id).state} aria-hidden />
+                  <span dir="auto">{server.name}</span>
                 </button>
               ))}
             </div>
@@ -115,16 +89,16 @@ export function ServerList({ selectedId, onSelect }) {
         <ServerEditor
           server={editing.server}
           groups={groups}
-          onClose={() => setEditing(null)}
+          onClose={() => onEdit(null)}
           onSaved={async (saved) => {
             await reload()
-            setEditing(null)
+            onEdit(null)
             if (!editing.server) onSelect(saved.id)
           }}
           onDeleted={async () => {
             goHome()
             await reload()
-            setEditing(null)
+            onEdit(null)
           }}
         />
       )}

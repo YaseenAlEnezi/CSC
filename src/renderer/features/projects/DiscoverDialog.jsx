@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { call } from '../../app/api.js'
-import { Button, Dialog, ErrorState, Input, StatusBadge } from '../../ui/index.js'
+import { Button, Dialog, ErrorState, Loading, SearchInput, StatusBadge } from '../../ui/index.js'
+import { ProjectName } from './ProjectName.jsx'
+import { TYPES } from './types.js'
 
-const TYPES = { node: 'Node', nextjs: 'Next.js', vite: 'Vite', strapi: 'Strapi', static: 'Static', docker: 'Docker' }
 const LABELS = { pm2Name: 'PM2', port: 'port', domain: 'domain' }
 
 const describe = (project) =>
   [
-    TYPES[project.type],
+    TYPES[project.type]?.label,
     project.port && `port ${project.port}`,
     project.domain,
     project.pm2Name && `PM2: ${project.pm2Name}`,
@@ -113,7 +114,7 @@ export function DiscoverDialog({ serverId, source, saved, onClose, onChanged }) 
         </>
       }
     >
-      {!found && !error && <p className="muted">Looking on the server…</p>}
+      {!found && !error && <Loading label="Looking on the server…" />}
       {error && <ErrorState message={error} onRetry={look} />}
       {found && (
         <>
@@ -135,8 +136,8 @@ export function DiscoverDialog({ serverId, source, saved, onClose, onChanged }) 
             </p>
           )}
           {offered.length > 0 && (
-            <>
-              <Input label="Search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <div className="found-tools">
+              <SearchInput label="Search" value={search} onChange={setSearch} />
               <Button
                 variant="quiet"
                 compact
@@ -144,7 +145,7 @@ export function DiscoverDialog({ serverId, source, saved, onClose, onChanged }) 
               >
                 Select all
               </Button>
-            </>
+            </div>
           )}
           <ul className="found">
             {shown.map((project) => (
@@ -156,12 +157,7 @@ export function DiscoverDialog({ serverId, source, saved, onClose, onChanged }) 
                     checked={chosen.has(project.folder)}
                     onChange={() => toggle(project.folder)}
                   />
-                  <span className="about">
-                    <strong dir="auto">{project.name}</strong>{' '}
-                    {project.running && <StatusBadge tone="success">running</StatusBadge>}
-                    <span className="sub">
-                      <bdi dir="ltr">{project.folder}</bdi>
-                    </span>
+                  <ProjectName project={project} home={found.home}>
                     <span className="sub">
                       {describe(project)} · found in {project.sources.join(', ')}
                     </span>
@@ -172,7 +168,13 @@ export function DiscoverDialog({ serverId, source, saved, onClose, onChanged }) 
                           : 'Already added'}
                       </span>
                     )}
-                  </span>
+                  </ProjectName>
+                  {project.running && (
+                    <>
+                      <span className="spring" />
+                      <StatusBadge tone="success">running</StatusBadge>
+                    </>
+                  )}
                 </label>
               </li>
             ))}

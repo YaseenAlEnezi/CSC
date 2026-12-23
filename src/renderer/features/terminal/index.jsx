@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Minus, Plus, SquareTerminal, X } from 'lucide-react'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, EmptyState, Select, useToast } from '../../ui/index.js'
+import { Button, EmptyState, IconButton, Select, useToast } from '../../ui/index.js'
 import { saveSettings, useTerminalSettings } from './settings.js'
 import { TerminalView } from './TerminalView.jsx'
 import { THEMES, themeById } from './themes.js'
@@ -97,9 +97,7 @@ function TerminalScreen({ server, params, active }) {
             </div>
           ))}
         </div>
-        <Button variant="quiet" compact onClick={() => add()} disabled={!connected} aria-label="New terminal">
-          <Plus size={15} aria-hidden />
-        </Button>
+        <IconButton icon={Plus} label="New terminal" disabled={!connected} onClick={() => add()} />
         <div className="terminal-settings">
           <Select
             aria-label="Terminal theme"
@@ -107,25 +105,19 @@ function TerminalScreen({ server, params, active }) {
             value={themeById(settings.theme).id}
             onChange={(event) => change({ theme: event.target.value })}
           />
-          <Button
-            variant="quiet"
-            compact
-            aria-label="Smaller text"
+          <IconButton
+            icon={Minus}
+            label="Smaller text"
             disabled={settings.fontSize <= 9}
             onClick={() => change({ fontSize: settings.fontSize - 1 })}
-          >
-            <Minus size={14} aria-hidden />
-          </Button>
+          />
           <span className="muted">{settings.fontSize}</span>
-          <Button
-            variant="quiet"
-            compact
-            aria-label="Larger text"
+          <IconButton
+            icon={Plus}
+            label="Larger text"
             disabled={settings.fontSize >= 28}
             onClick={() => change({ fontSize: settings.fontSize + 1 })}
-          >
-            <Plus size={14} aria-hidden />
-          </Button>
+          />
         </div>
       </div>
       {tabs.map((tab) => (

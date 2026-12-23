@@ -127,7 +127,10 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
         }
       >
         <form id={formId} onSubmit={submit} noValidate>
-          <Input label="Name" autoFocus {...bind('name')} />
+          <div className="form-pair">
+            <Input label="Name" autoFocus {...bind('name')} />
+            <Combobox label="Group (optional)" suggestions={groups} {...bind('group')} />
+          </div>
           <div className="server-address">
             <Input label="Host or IP address" {...bind('host')} />
             <Input label="Port" inputMode="numeric" {...bind('port')} />
@@ -176,7 +179,6 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
                 : 'This computer cannot store secrets safely, so it is only kept until CSC closes.'}
             </p>
           )}
-          <Combobox label="Group (optional)" suggestions={groups} {...bind('group')} />
           {moved && stored.saved && (
             <p className="muted">
               The host, port, username or key file changed, so the saved password will be forgotten.

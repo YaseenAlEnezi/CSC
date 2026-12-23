@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pause, Play, RotateCw } from 'lucide-react'
-import { Button, LogViewer, StatusBadge } from '../../ui/index.js'
+import { IconButton, LogViewer, StatusBadge } from '../../ui/index.js'
 import { useLogStream } from './useLogStream.js'
 import './logs.css'
 
@@ -36,22 +36,20 @@ function Run({ start, streamKey, label, onRestart }) {
 
   return (
     <div className="log-stream">
-      <div className="toolbar">
-        <StatusBadge tone={tone}>{frozen ? 'paused' : text}</StatusBadge>
-        <Button variant="secondary" compact onClick={() => setFrozen(frozen ? null : lines)}>
-          {frozen ? <Play size={13} aria-hidden /> : <Pause size={13} aria-hidden />}{' '}
-          {frozen ? 'Resume' : 'Pause'}
-        </Button>
-        <Button variant="secondary" compact onClick={onRestart}>
-          <RotateCw size={13} aria-hidden /> Restart
-        </Button>
-        {message && (
-          <span className="danger" role="alert" dir="auto">
-            {message}
-          </span>
-        )}
-      </div>
-      <LogViewer lines={frozen ?? lines} label={label} />
+      {message && (
+        <p className="notice danger" role="alert" dir="auto">
+          {message}
+        </p>
+      )}
+      <LogViewer lines={frozen ?? lines} label={label}>
+        <StatusBadge tone={frozen ? 'neutral' : tone}>{frozen ? 'paused' : text}</StatusBadge>
+        <IconButton
+          icon={frozen ? Play : Pause}
+          label={frozen ? 'Resume' : 'Pause'}
+          onClick={() => setFrozen(frozen ? null : lines)}
+        />
+        <IconButton icon={RotateCw} label="Restart" onClick={onRestart} />
+      </LogViewer>
     </div>
   )
 }

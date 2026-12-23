@@ -1,24 +1,23 @@
-.terminals { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.terminal-bar { display: flex; align-items: center; gap: 8px; }
-.terminal-tabs { display: flex; gap: 4px; min-width: 0; overflow-x: auto; }
-.terminal-tab {
-  display: flex; align-items: center; flex-shrink: 0; max-width: 240px;
-  border: 1px solid var(--border); border-radius: var(--radius); color: var(--muted);
-}
-.terminal-tab[data-selected] { background: var(--raised); color: var(--text); }
+.terminals { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.terminal-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--panel); border: 1px solid var(--border-strong); border-bottom: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
+.terminal-tabs { display: flex; gap: 3px; min-width: 0; overflow-x: auto; }
+.terminal-tab { display: flex; align-items: center; flex-shrink: 0; max-width: 240px; border-radius: 8px; color: var(--muted); transition: background 0.15s, color 0.15s; }
+.terminal-tab:hover { background: var(--wash); }
+.terminal-tab[data-selected] { background: var(--raised); color: var(--text); box-shadow: 0 0 0 1px var(--border-strong) inset; }
 .terminal-tab button { display: flex; border: 0; background: none; color: inherit; font: inherit; padding: 6px 8px; cursor: pointer; }
-.terminal-tab button[role='tab'] { min-width: 0; }
+.terminal-tab button[role='tab'] { min-width: 0; padding-left: 12px; }
+.terminal-tab button:last-child { opacity: 0.6; }
+.terminal-tab button:last-child:hover { opacity: 1; }
 .terminal-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .terminal-settings { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
 .terminal-settings .field { margin: 0; }
 .terminal-settings .control { height: 30px; }
-.terminal-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.terminal-surface { flex: 1; min-height: 0; display: flex; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+.terminal-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.terminal-surface { flex: 1; min-height: 0; display: flex; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
 /* The fit addon measures this box, so it has no padding of its own. */
 .terminal-host { flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
 .terminal-host .xterm { height: 100%; }
 /* The theme's colour is on the box around it: the default here is black. */
 .terminal-host .xterm .xterm-viewport { background-color: transparent; }
-.terminal-ended { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.terminal-preview { max-height: 220px; overflow: auto; margin: 8px 0 0; padding: 10px; background: var(--background); border-radius: var(--radius); font: 12px/1.5 var(--mono); white-space: pre-wrap; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.terminal-ended { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.terminal-preview { max-height: 220px; overflow: auto; margin: 8px 0 0; padding: 10px; background: var(--well); border-radius: 11px; font: 12px/1.5 var(--mono); white-space: pre-wrap; }

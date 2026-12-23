@@ -50,11 +50,11 @@ export function Pm2Picker({ serverId, value, onChange }) {
     onChange((chosen.includes(name) ? chosen.filter((each) => each !== name) : [...chosen, name]).join(', '))
 
   return (
-    <fieldset className="pm2-picker">
+    <fieldset className="check-list">
       <legend>PM2 processes to restart (none to skip)</legend>
       {!list && <p className="muted">Reading PM2…</p>}
       {names.map((name) => (
-        <label key={name} className="row check">
+        <label key={name} className="check-card">
           <input type="checkbox" checked={chosen.includes(name)} onChange={() => toggle(name)} />
           <span dir="auto">{name}</span>
           <StatusBadge tone={running.get(name) === 'online' ? 'success' : 'danger'}>

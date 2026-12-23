@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { app, BrowserWindow, ipcMain, Menu, session } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, session } from 'electron'
 import { registerFeatures } from './features/index.js'
 import { createIpc } from './ipc.js'
 import { createSsh } from './ssh/index.js'
@@ -43,7 +43,16 @@ async function createWindow(stores) {
     minHeight: 600,
     show: false,
     title: 'CSC',
-    backgroundColor: '#0F1018',
+    ...(process.platform === 'darwin'
+      ? // The page draws up to the top edge, and the sidebar lets the desktop show through.
+        {
+          titleBarStyle: 'hiddenInset',
+          trafficLightPosition: { x: 18, y: 19 },
+          vibrancy: 'under-window',
+          visualEffectState: 'active',
+          backgroundColor: '#00000000',
+        }
+      : { backgroundColor: '#0D0C15' }),
     webPreferences: {
       preload: join(here, '../preload/index.cjs'),
       contextIsolation: true,
@@ -74,6 +83,9 @@ app.on('web-contents-created', (_event, contents) => {
 })
 
 app.whenReady().then(async () => {
+  // CSC has one dark look, also on a computer set to light.
+  nativeTheme.themeSource = 'dark'
+
   // Copy buttons need clipboard writes. Nothing else is granted.
   const allowed = (permission) => permission === 'clipboard-sanitized-write'
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {

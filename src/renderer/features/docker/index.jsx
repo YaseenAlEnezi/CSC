@@ -1,9 +1,20 @@
 import { useCallback, useState } from 'react'
-import { Container, RefreshCw } from 'lucide-react'
+import { Container, Play, RefreshCw, RotateCw, ScrollText, Square, Trash2 } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, ConfirmDialog, EmptyState, ErrorState, StatusBadge, useToast } from '../../ui/index.js'
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  Loading,
+  SearchInput,
+  StatusBadge,
+  useToast,
+} from '../../ui/index.js'
 import { filterRows } from '../../ui/filter.js'
+import { Offline } from '../connection/index.jsx'
 import { byProject } from './groups.js'
 import { LogPanel } from './LogPanel.jsx'
 import { useResource } from './useResource.js'
@@ -55,14 +66,16 @@ function DockerScreen({ server, active }) {
     CONFIRM[action] ? setPending({ action, container }) : act(action, container)
 
   if (!connected) {
-    return <EmptyState icon={Container} title="Docker" message="Connect to the server to see its containers." />
+    return (
+      <Offline server={server} icon={Container} title="Docker" message="Connect to the server to see its containers." />
+    )
   }
   if (logs) {
     return (
       <LogPanel
         channel="docker:logs"
         payload={{ serverId: server.id, id: logs.id }}
-        title={`Logs: ${logs.name}`}
+        title={logs.name}
         onClose={() => setLogs(null)}
       />
     )
@@ -78,113 +91,114 @@ function DockerScreen({ server, active }) {
   }
   if (list.error && !list.data) return <ErrorState message={list.error.message} onRetry={list.reload} />
 
+  if (!list.data) {
+    return (
+      <>
+        <h2>Docker</h2>
+        <Loading label="Loading containers…" />
+      </>
+    )
+  }
+
   const usage = new Map((stats.data ?? []).map((row) => [row.id, row]))
-  const groups = byProject(filterRows(list.data ?? [], SEARCHED, query))
+  const groups = byProject(filterRows(list.data, SEARCHED, query))
 
   return (
     <>
-      <div className="resource-head">
-        <h2>Docker</h2>
-        <div className="toolbar">
-          <input
-            type="search"
-            className="control"
-            dir="auto"
-            placeholder="Search containers"
-            aria-label="Search containers"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <Button variant="secondary" compact onClick={list.reload}>
-            <RefreshCw size={13} aria-hidden /> Refresh
-          </Button>
-        </div>
-      </div>
       {list.error && (
-        <p className="danger" role="alert">
+        <p className="notice danger" role="alert">
           {list.error.message} Press Refresh to try again.
         </p>
       )}
-      {stats.error && <p className="muted">CPU and memory are not available: {stats.error.message}</p>}
-      {!list.data && <p className="muted">Loading containers…</p>}
-      {list.data?.length === 0 && <p className="muted">This server has no containers.</p>}
-      {list.data?.length > 0 && groups.length === 0 && <p className="muted">No matches.</p>}
-      {groups.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              {['Container', 'State', 'Ports', 'CPU', 'Memory', 'Actions'].map((header) => (
-                <th key={header} scope="col">
-                  {header}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          {groups.map((group) => (
-            <tbody key={group.project ?? ''}>
-              <tr className="group-row">
-                <th colSpan={6} scope="colgroup" dir="auto">
-                  {group.project ? `Compose: ${group.project}` : 'Without Compose'}
-                </th>
-              </tr>
-              {group.items.map((item) => {
-                const running = ['running', 'restarting', 'paused'].includes(item.state)
-                const button = (action, label, variant = 'secondary') => (
-                  <Button
-                    variant={variant}
-                    compact
-                    disabled={busy !== null}
-                    aria-label={`${label} ${item.name}`}
-                    onClick={() => ask(action, item)}
-                  >
-                    {label}
-                  </Button>
-                )
-                return (
-                  <tr key={item.id}>
-                    <td dir="auto">
-                      {item.name}
-                      <span className="sub">{item.image}</span>
-                    </td>
-                    <td>
-                      <StatusBadge tone={TONES[item.state]}>{item.state}</StatusBadge>
-                      <span className="sub">{item.status}</span>
-                    </td>
-                    <td>
-                      <span className="sub">{item.ports}</span>
-                    </td>
-                    <td className="number">{(running && usage.get(item.id)?.cpu) || '–'}</td>
-                    <td className="number">{(running && usage.get(item.id)?.memory) || '–'}</td>
-                    <td>
-                      <div className="actions">
-                        {running ? (
-                          <>
-                            {button('stop', 'Stop', 'destructive')}
-                            {button('restart', 'Restart')}
-                          </>
-                        ) : (
-                          <>
-                            {button('start', 'Start')}
-                            {button('remove', 'Remove', 'destructive')}
-                          </>
-                        )}
-                        <Button
-                          variant="quiet"
-                          compact
-                          aria-label={`Logs of ${item.name}`}
-                          onClick={() => setLogs(item)}
-                        >
-                          Logs
-                        </Button>
-                      </div>
-                    </td>
+      <section className="panel">
+        <div className="panel-head">
+          <h2>
+            Docker <small aria-hidden>{list.data.length}</small>
+          </h2>
+          <SearchInput label="Search containers" value={query} onChange={setQuery} />
+          <IconButton icon={RefreshCw} label="Refresh" onClick={list.reload} />
+        </div>
+        {stats.error && (
+          <p className="muted panel-note">CPU and memory are not available: {stats.error.message}</p>
+        )}
+        {groups.length === 0 && (
+          <p className="muted panel-empty">
+            {list.data.length === 0 ? 'This server has no containers.' : 'No matches.'}
+          </p>
+        )}
+        {groups.length > 0 && (
+          <div className="panel-scroll">
+            <table>
+              <thead>
+                <tr>
+                  {['Container', 'State', 'Ports', 'CPU', 'Memory'].map((header) => (
+                    <th key={header} scope="col">
+                      {header}
+                    </th>
+                  ))}
+                  <th scope="col">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              {groups.map((group) => (
+                <tbody key={group.project ?? ''}>
+                  <tr className="group-row">
+                    <th colSpan={6} scope="colgroup" dir="auto">
+                      {group.project ?? 'Without Compose'}
+                      {group.project && <span className="count"> Compose project</span>}
+                    </th>
                   </tr>
-                )
-              })}
-            </tbody>
-          ))}
-        </table>
-      )}
+                  {group.items.map((item) => {
+                    const running = ['running', 'restarting', 'paused'].includes(item.state)
+                    const button = (action, label, icon, variant) => (
+                      <IconButton
+                        icon={icon}
+                        label={label}
+                        target={item.name}
+                        variant={variant ?? 'quiet'}
+                        disabled={busy !== null}
+                        onClick={() => ask(action, item)}
+                      />
+                    )
+                    return (
+                      <tr key={item.id}>
+                        <td dir="auto">
+                          <span className="title">{item.name}</span>
+                          <span className="sub">{item.image}</span>
+                        </td>
+                        <td>
+                          <StatusBadge tone={TONES[item.state]}>{item.state}</StatusBadge>
+                          <span className="sub">{item.status}</span>
+                        </td>
+                        <td className="mono">{item.ports || '–'}</td>
+                        <td className="number">{(running && usage.get(item.id)?.cpu) || '–'}</td>
+                        <td className="number">{(running && usage.get(item.id)?.memory) || '–'}</td>
+                        <td>
+                          <div className="actions">
+                            {running ? (
+                              <>
+                                {button('restart', 'Restart', RotateCw)}
+                                {button('stop', 'Stop', Square, 'destructive')}
+                              </>
+                            ) : (
+                              <>
+                                {button('start', 'Start', Play)}
+                                {button('remove', 'Remove', Trash2, 'destructive')}
+                              </>
+                            )}
+                            <IconButton icon={ScrollText} label="Logs of" target={item.name} data-tip="Logs" onClick={() => setLogs(item)} />
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              ))}
+            </table>
+          </div>
+        )}
+      </section>
       <ConfirmDialog
         open={pending !== null}
         title={pending ? CONFIRM[pending.action].title : ''}

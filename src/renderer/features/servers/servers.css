@@ -1,13 +1,17 @@
-.server-list-header { display: flex; align-items: center; gap: 2px; padding: 0 2px 6px; }
-.server-list-header h2 { flex: 1; margin: 0; }
-.server-list-header .button { min-height: 28px; padding: 0 7px; display: grid; place-items: center; }
-.server-search { width: 100%; height: 30px; margin-bottom: 6px; }
-.server-list .server-group { margin: 10px 0 2px; padding: 0 10px; font-size: 11px; color: var(--muted); text-align: left; }
-.server-address { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 10px; align-items: start; }
-.server-password { display: flex; gap: 8px; align-items: end; }
-.server-password > .field { flex: 1; min-width: 0; }
-.server-password > .button { margin-bottom: 10px; }
-.server-password + .muted { margin: -4px 0 10px; }
-.server-key { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
-.server-key > .button { margin-top: 24px; }
+.server-list { display: flex; flex-direction: column; min-height: 0; flex: 1; margin-top: 18px; }
+.server-list-header { display: flex; align-items: center; gap: 2px; padding: 0 2px 8px 10px; }
+.server-list-header h2 { flex: 1; font: 600 12px/1.4 var(--font); color: var(--muted); }
+.server-list > p { padding: 10px; font-size: 12px; }
+.server-list > nav { flex: 1; min-height: 0; overflow: auto; margin: 6px -4px 0; padding: 0 4px 14px; }
+.server-group { margin: 14px 0 4px; padding: 0 10px; font-size: 11.5px; font-weight: 500; color: var(--muted); text-align: left; }
+.server-list .sidebar-item { gap: 13px; padding-left: 13px; }
+.server-list .sidebar-item + .sidebar-item { margin-top: 1px; }
+.form-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.server-address { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 12px; align-items: start; }
+.server-password, .server-key { display: flex; gap: 8px; align-items: start; }
+:is(.server-password, .server-key) > .field { flex: 1; }
+:is(.server-password, .server-key) > .button { margin-top: 24px; }
+.server-password + .muted { margin: -6px 0 14px; font-size: 12px; }
 .server-delete { margin-right: auto; }
+.server-host-key { margin: 6px 0 8px; padding: 14px; background: var(--well); border: 1px solid var(--border); border-radius: 11px; }
+.server-host-key h3 { margin: 0 0 6px; }

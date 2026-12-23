@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { X } from 'lucide-react'
+import { CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 import { ToastContext } from './useToast.js'
+
+const ICONS = { success: CircleCheck, danger: TriangleAlert, info: Info }
 
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
@@ -33,14 +35,18 @@ export function ToastProvider({ children }) {
     <ToastContext value={api}>
       {children}
       <div className="toasts" aria-live="polite">
-        {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.tone}`}>
-            <span dir="auto">{toast.message}</span>
-            <button type="button" aria-label="Dismiss" onClick={() => dismiss(toast.id)}>
-              <X size={14} aria-hidden />
-            </button>
-          </div>
-        ))}
+        {toasts.map((toast) => {
+          const Icon = ICONS[toast.tone]
+          return (
+            <div key={toast.id} className={`toast toast-${toast.tone}`}>
+              <Icon size={16} aria-hidden />
+              <span dir="auto">{toast.message}</span>
+              <button type="button" aria-label="Dismiss" onClick={() => dismiss(toast.id)}>
+                <X size={14} aria-hidden />
+              </button>
+            </div>
+          )
+        })}
       </div>
     </ToastContext>
   )

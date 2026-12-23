@@ -1,6 +1,7 @@
-.connection { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
-.connection-error { margin: 0; max-width: 420px; font-size: 12px; overflow-wrap: anywhere; }
-.fingerprint { font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
-.remember { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.server-host-key { margin-top: 12px; }
-.server-host-key h3 { margin: 0 0 6px; font-size: 13px; }
+.connection { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; max-width: 60%; }
+.connection .badge { margin-right: 4px; text-transform: capitalize; }
+.connection-error { margin: 0; max-width: 420px; font-size: 12px; text-align: right; overflow-wrap: anywhere; }
+.prompt-target { display: flex; flex-direction: column; margin-bottom: 14px; }
+.fingerprint { padding: 12px 14px; background: var(--well); border: 1px solid var(--border); border-radius: 11px; font: 12px/1.65 var(--mono); overflow-wrap: anywhere; }
+.server-host-key .fingerprint { padding: 0; border: 0; color: var(--muted); }
+.remember { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; cursor: pointer; }

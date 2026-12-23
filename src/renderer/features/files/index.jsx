@@ -17,7 +17,8 @@ import {
 import { call, subscribe } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
 import { useNavigation } from '../../app/navigation.jsx'
-import { Button, ConfirmDialog, EmptyState, ErrorState, Table, useToast } from '../../ui/index.js'
+import { Button, ConfirmDialog, dateTime, ErrorState, IconButton, Table, useToast } from '../../ui/index.js'
+import { Offline } from '../connection/index.jsx'
 import { FileEditor } from './FileEditor.jsx'
 import { breadcrumbs, formatSize, joinPath, parentPath } from './format.js'
 import { NameDialog } from './NameDialog.jsx'
@@ -148,16 +149,17 @@ function FilesScreen({ server, params, active }) {
         )
       },
     },
-    { key: 'size', header: 'Size', render: (entry) => (entry.folder ? '' : formatSize(entry.size)) },
-    { key: 'modified', header: 'Modified', render: (entry) => new Date(entry.modified).toLocaleString() },
-    { key: 'owner', header: 'Owner', render: (entry) => `${entry.owner}:${entry.group}` },
-    { key: 'mode', header: 'Mode' },
+    { key: 'size', header: 'Size', render: (entry) => <span className="number">{entry.folder ? '' : formatSize(entry.size)}</span> },
+    { key: 'modified', header: 'Modified', render: (entry) => <span className="muted nowrap">{dateTime(entry.modified)}</span> },
+    { key: 'owner', header: 'Owner', render: (entry) => <span className="muted">{`${entry.owner}:${entry.group}`}</span> },
+    { key: 'mode', header: 'Mode', render: (entry) => <span className="number">{entry.mode}</span> },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
+      end: true,
       searchText: () => '',
       render: (entry) => (
-        <div className="files-actions">
+        <div className="actions">
           {!entry.folder && (
             <>
               <Action icon={FilePen} label="Edit" entry={entry} onClick={() => edit(entry)} />
@@ -174,7 +176,7 @@ function FilesScreen({ server, params, active }) {
           {entry.type !== 'link' && (
             <Action icon={KeyRound} label="Permissions" entry={entry} onClick={() => setDialog({ kind: 'chmod', entry })} />
           )}
-          <Action icon={Trash2} label="Delete" entry={entry} onClick={() => setDialog({ kind: 'delete', entry })} />
+          <Action icon={Trash2} label="Delete" variant="destructive" entry={entry} onClick={() => setDialog({ kind: 'delete', entry })} />
         </div>
       ),
     },
@@ -187,7 +189,7 @@ function FilesScreen({ server, params, active }) {
   if (!connected) {
     return (
       <>
-        <EmptyState icon={Folder} title="Files" message="Connect to the server to browse its files." />
+        <Offline server={server} icon={Folder} title="Files" message="Connect to the server to browse its files." />
         <Transfers transfers={transfers} onDismiss={dismiss} />
         {editor}
       </>
@@ -199,16 +201,14 @@ function FilesScreen({ server, params, active }) {
 
   return (
     <>
+      <h2 className="visually-hidden">Files</h2>
       <div className="toolbar">
-        <Button
-          variant="secondary"
-          compact
-          aria-label="Parent folder"
+        <IconButton
+          icon={ArrowUp}
+          label="Parent folder"
           disabled={!folder.path || folder.path === '/'}
           onClick={() => open(parentPath(folder.path))}
-        >
-          <ArrowUp size={14} aria-hidden />
-        </Button>
+        />
         <form
           className="files-path-form"
           onSubmit={(event) => {
@@ -225,9 +225,7 @@ function FilesScreen({ server, params, active }) {
             onChange={(event) => setTyped(event.target.value)}
           />
         </form>
-        <Button variant="secondary" compact aria-label="Refresh" onClick={reload}>
-          <RefreshCw size={14} aria-hidden />
-        </Button>
+        <IconButton icon={RefreshCw} label="Refresh" onClick={reload} />
         <Button variant="secondary" compact disabled={!folder.path} onClick={upload}>
           <Upload size={14} aria-hidden /> Upload
         </Button>
@@ -244,20 +242,14 @@ function FilesScreen({ server, params, active }) {
         </Button>
       </div>
 
-      <div className="files-crumbs">
-        <nav aria-label="Folders">
-          {folder.path &&
-            breadcrumbs(folder.path).map((crumb) => (
-              <button key={crumb.path} type="button" dir="auto" onClick={() => open(crumb.path)}>
-                {crumb.label}
-              </button>
-            ))}
-        </nav>
-        <label className="files-hidden">
-          <input type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
-          Show hidden files
-        </label>
-      </div>
+      <nav className="files-crumbs" aria-label="Folders">
+        {folder.path &&
+          breadcrumbs(folder.path).map((crumb) => (
+            <button key={crumb.path} type="button" dir="auto" onClick={() => open(crumb.path)}>
+              {crumb.label}
+            </button>
+          ))}
+      </nav>
 
       <Transfers transfers={transfers} onDismiss={dismiss} />
 
@@ -274,7 +266,12 @@ function FilesScreen({ server, params, active }) {
           rowKey={(entry) => entry.name}
           searchLabel="Search this folder"
           emptyMessage={folder.loading ? 'Loading…' : 'This folder is empty.'}
-        />
+        >
+          <label className="switch-label">
+            <input className="switch" type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
+            Hidden files
+          </label>
+        </Table>
       )}
 
       {dialog?.kind === 'mkdir' && (
@@ -337,12 +334,8 @@ function FilesScreen({ server, params, active }) {
   )
 }
 
-function Action({ icon: Icon, label, entry, onClick }) {
-  return (
-    <Button variant="quiet" compact data-tip={label} aria-label={`${label} ${entry.name}`} onClick={onClick}>
-      <Icon size={14} aria-hidden />
-    </Button>
-  )
+function Action({ entry, ...rest }) {
+  return <IconButton target={entry.name} {...rest} />
 }
 
 export default { id: 'files', label: 'Files', icon: Folder, keepAlive: true, Component: FilesScreen }

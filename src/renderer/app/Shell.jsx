@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { House } from 'lucide-react'
+import { House, Pencil } from 'lucide-react'
 import { ConnectionControl, PromptHost } from '../features/connection/index.jsx'
 import Home from '../features/home/index.jsx'
 import { ServerList } from '../features/servers/index.jsx'
+import { IconButton, Mark } from '../ui/index.js'
+import { useConnection } from './connection.jsx'
 import { useNavigation } from './navigation.jsx'
 import { ScreenBoundary } from './ScreenBoundary.jsx'
 import { useServers } from './servers.jsx'
@@ -11,12 +13,17 @@ import { TABS } from './registry.js'
 export function Shell() {
   const { location, goHome, openServer } = useNavigation()
   const { servers } = useServers()
+  const { statusOf } = useConnection()
+  // The server dialog: null, or { server } to edit one, or { server: null } to add one.
+  const [editing, setEditing] = useState(null)
   const server = servers.find((item) => item.id === location.serverId) ?? null
 
   return (
     <div className="shell">
       <aside className="sidebar">
-        <div className="brand">CSC</div>
+        <div className="brand">
+          <Mark /> CSC
+        </div>
         <button
           type="button"
           className="sidebar-item"
@@ -25,23 +32,30 @@ export function Shell() {
         >
           <House size={16} aria-hidden /> Home
         </button>
-        <ServerList selectedId={server?.id ?? null} onSelect={(id) => openServer(id)} />
+        <ServerList
+          selectedId={server?.id ?? null}
+          onSelect={(id) => openServer(id)}
+          editing={editing}
+          onEdit={setEditing}
+        />
       </aside>
-      <main className="content">
+      <main className="content" data-state={server ? statusOf(server.id).state : undefined}>
         {!server && (
           <ScreenBoundary key="home">
-            <Home />
+            <Home onAdd={() => setEditing({ server: null })} />
           </ScreenBoundary>
         )}
         {server && (
           <header className="server-header">
-            <div>
+            <div className="server-title">
               <h1 dir="auto">{server.name}</h1>
-              <p className="muted">
+              <p className="server-address-line">
                 {server.username}@{server.host}:{server.port}
               </p>
             </div>
-            <ConnectionControl server={server} />
+            <ConnectionControl server={server}>
+              <IconButton icon={Pencil} label="Edit server" onClick={() => setEditing({ server })} />
+            </ConnectionControl>
           </header>
         )}
         {server && (
@@ -51,10 +65,11 @@ export function Shell() {
                 key={tab.id}
                 type="button"
                 className="tab"
+                data-tip={tab.label}
                 aria-current={tab.id === location.tab ? 'page' : undefined}
                 onClick={() => openServer(server.id, tab.id)}
               >
-                <tab.icon size={15} aria-hidden /> {tab.label}
+                <tab.icon size={15} aria-hidden /> <span>{tab.label}</span>
               </button>
             ))}
           </nav>

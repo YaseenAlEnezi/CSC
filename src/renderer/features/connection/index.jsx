@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { call, subscribe } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, ConfirmDialog, Dialog, Input, StatusBadge, useToast } from '../../ui/index.js'
+import { Button, ConfirmDialog, Dialog, EmptyState, Input, StatusBadge, useToast } from '../../ui/index.js'
 import './connection.css'
 
 const TONES = { connected: 'success', connecting: 'info', error: 'danger', disconnected: 'neutral' }
 const LABELS = { connected: 'Disconnect', connecting: 'Cancel', error: 'Connect', disconnected: 'Connect' }
 
-/** Connection state and the connect button in a server's header. */
-export function ConnectionControl({ server }) {
+function useToggle(server) {
   const { statusOf, connect, disconnect } = useConnection()
   const toast = useToast()
   const { state, error } = statusOf(server.id)
@@ -21,11 +20,32 @@ export function ConnectionControl({ server }) {
       if (problem.code !== 'CANCELLED') toast.error(problem.message)
     }
   }
+  return { state, error, active, toggle }
+}
+
+/** What a screen shows while its server is not connected, with the way to connect. */
+export function Offline({ server, icon, title, message }) {
+  const { state, toggle } = useToggle(server)
+  return (
+    <EmptyState icon={icon} title={title} message={message}>
+      {state !== 'connected' && (
+        <Button onClick={toggle} disabled={state === 'connecting'}>
+          {state === 'connecting' ? 'Connecting…' : `Connect to ${server.name}`}
+        </Button>
+      )}
+    </EmptyState>
+  )
+}
+
+/** Connection state and the connect button in a server's header. `children` goes between them. */
+export function ConnectionControl({ server, children }) {
+  const { state, error, active, toggle } = useToggle(server)
 
   return (
     <div className="connection">
       <div className="row">
         <StatusBadge tone={TONES[state]}>{state}</StatusBadge>
+        {children}
         <Button variant={active ? 'secondary' : 'primary'} onClick={toggle}>
           {LABELS[state]}
         </Button>
@@ -106,8 +126,9 @@ function Prompt({ prompt, onAnswer }) {
         </>
       }
     >
-      <p className="muted">
-        <span dir="auto">{prompt.serverName}</span> ({prompt.target})
+      <p className="prompt-target">
+        <strong dir="auto">{prompt.serverName}</strong>
+        <span className="muted mono">{prompt.target}</span>
       </p>
       {trusting && (
         <>

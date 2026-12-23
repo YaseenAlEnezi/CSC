@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { call } from '../../app/api.js'
-import { Button, ConfirmDialog, ErrorState, Input, useToast } from '../../ui/index.js'
+import { Button, ConfirmDialog, ErrorState, IconButton, Input, useToast } from '../../ui/index.js'
 
 /**
  * Edits one site, or makes a new reverse proxy site when `site.isNew` is set.
@@ -59,11 +59,21 @@ export function SiteEditor({ server, site, onClose }) {
 
   return (
     <div className="log-panel">
-      <div className="toolbar">
-        <Button variant="quiet" compact onClick={onClose}>
-          <ArrowLeft size={14} aria-hidden /> Back
-        </Button>
+      <div className="view-head">
+        <IconButton icon={ArrowLeft} label="Back" onClick={onClose} />
         <h2 dir="auto">{site.isNew ? 'New reverse proxy site' : site.name}</h2>
+        <span className="spring" />
+        {content !== null && site.isNew && (
+          <label className="switch-label">
+            <input className="switch" type="checkbox" checked={enable} onChange={(event) => setEnable(event.target.checked)} />
+            Enable it
+          </label>
+        )}
+        {content !== null && (
+          <Button compact disabled={busy || !name} onClick={() => setConfirm(true)}>
+            {busy ? 'Testing…' : 'Save and test'}
+          </Button>
+        )}
       </div>
       {loadError && <ErrorState message={loadError} />}
       {site.isNew && (
@@ -77,30 +87,17 @@ export function SiteEditor({ server, site, onClose }) {
         </form>
       )}
       {content !== null && (
-        <>
-          <textarea
-            className="site-text"
-            aria-label="Site configuration"
-            dir="ltr"
-            spellCheck={false}
-            value={content}
-            onChange={(event) => setContent(event.target.value)}
-          />
-          <div className="toolbar">
-            {site.isNew && (
-              <label className="row">
-                <input type="checkbox" checked={enable} onChange={(event) => setEnable(event.target.checked)} />
-                Enable it
-              </label>
-            )}
-            <Button disabled={busy || !name} onClick={() => setConfirm(true)}>
-              {busy ? 'Testing…' : 'Save and test'}
-            </Button>
-          </div>
-        </>
+        <textarea
+          className="code-editor site-text"
+          aria-label="Site configuration"
+          dir="ltr"
+          spellCheck={false}
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+        />
       )}
       {error && (
-        <pre className="danger site-error" role="alert">
+        <pre className="notice danger site-error" role="alert">
           {error}
         </pre>
       )}
@@ -109,6 +106,7 @@ export function SiteEditor({ server, site, onClose }) {
         title="Save this site?"
         message="Nginx tests the configuration first. If the test fails, the file stays as it was."
         confirmLabel="Save"
+        variant="primary"
         serverName={server.name}
         target={name}
         onConfirm={save}

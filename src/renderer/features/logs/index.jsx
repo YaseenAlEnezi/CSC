@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { ScrollText } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, Combobox, EmptyState, Input, Select } from '../../ui/index.js'
+import { Button, Combobox, Input, Select } from '../../ui/index.js'
+import { Offline } from '../connection/index.jsx'
 import { LogStream } from './LogStream.jsx'
 import './logs.css'
 
@@ -40,7 +41,7 @@ function LogsScreen({ server, params }) {
 
   if (!connected) {
     return (
-      <EmptyState icon={ScrollText} title="Logs" message="Connect to the server to see its logs." />
+      <Offline server={server} icon={ScrollText} title="Logs" message="Connect to the server to see its logs." />
     )
   }
 
@@ -63,9 +64,10 @@ function LogsScreen({ server, params }) {
 
   return (
     <>
+      <h2 className="visually-hidden">Logs</h2>
       <form className="log-source" onSubmit={open}>
         <Select
-          label="Source"
+          aria-label="Source"
           options={SOURCES}
           value={type}
           onChange={(event) => choose(event.target.value)}
@@ -73,7 +75,7 @@ function LogsScreen({ server, params }) {
         {type === 'service' && (
           <div className="log-source-wide">
             <Combobox
-              label="Service"
+              aria-label="Service"
               suggestions={units}
               placeholder="nginx.service"
               value={unit}
@@ -84,7 +86,7 @@ function LogsScreen({ server, params }) {
         {type === 'file' && (
           <div className="log-source-wide">
             <Input
-              label="Path"
+              aria-label="Path"
               placeholder="/var/log/syslog"
               value={path}
               onChange={(event) => setPath(event.target.value)}

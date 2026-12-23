@@ -1,15 +1,9 @@
 import { useState } from 'react'
 import { Button, Dialog, Input, Select } from '../../ui/index.js'
 import { Pm2Picker } from './Pm2Picker.jsx'
+import { TYPES } from './types.js'
 
-const TYPES = [
-  { value: 'node', label: 'Node / Express' },
-  { value: 'nextjs', label: 'Next.js' },
-  { value: 'vite', label: 'Vite' },
-  { value: 'strapi', label: 'Strapi' },
-  { value: 'static', label: 'Static site' },
-  { value: 'docker', label: 'Docker Compose' },
-]
+const TYPE_OPTIONS = Object.entries(TYPES).map(([value, { label }]) => ({ value, label }))
 const DATABASES = [
   { value: '', label: 'No backup' },
   { value: 'postgres', label: 'PostgreSQL' },
@@ -31,8 +25,8 @@ const NEW = {
 
 function Check({ label, ...rest }) {
   return (
-    <label className="row check">
-      <input type="checkbox" {...rest} /> {label}
+    <label>
+      {label} <input className="switch" type="checkbox" {...rest} />
     </label>
   )
 }
@@ -76,15 +70,21 @@ export function ProjectForm({ serverId, project, canPersist, onSave, onClose }) 
       }
     >
       <form id="project-form" onSubmit={submit}>
-        <Input label="Name" value={value.name} onChange={set('name')} autoFocus />
+        <div className="form-pair">
+          <Input label="Name" value={value.name} onChange={set('name')} autoFocus />
+          <Select label="Type" options={TYPE_OPTIONS} value={value.type} onChange={set('type')} />
+        </div>
         <Input label="Folder on the server" placeholder="/var/www/app" value={value.folder} onChange={set('folder')} />
-        <Select label="Type" options={TYPES} value={value.type} onChange={set('type')} />
+        <div className="form-pair">
+          <Input label="Git branch" value={value.branch} onChange={set('branch')} />
+          <Input label="Port" inputMode="numeric" value={value.port} onChange={set('port')} />
+        </div>
         <Pm2Picker serverId={serverId} value={value.pm2Name} onChange={(pm2Name) => setValue((now) => ({ ...now, pm2Name }))} />
-        <Input label="Git branch" value={value.branch} onChange={set('branch')} />
-        <Input label="Port" inputMode="numeric" value={value.port} onChange={set('port')} />
-        <Check label="Run the build script" checked={value.build} onChange={set('build')} />
-        <Check label="Prisma: generate and migrate deploy" checked={value.prisma} onChange={set('prisma')} />
-        <Check label="Reload Nginx after deploying" checked={value.nginx} onChange={set('nginx')} />
+        <div className="switches">
+          <Check label="Run the build script" checked={value.build} onChange={set('build')} />
+          <Check label="Prisma: generate and migrate deploy" checked={value.prisma} onChange={set('prisma')} />
+          <Check label="Reload Nginx after deploying" checked={value.nginx} onChange={set('nginx')} />
+        </div>
         <Input label="Domain (for a new Nginx site)" value={value.domain} onChange={set('domain')} />
         <Select
           label="Database backup before deploying"
@@ -97,10 +97,12 @@ export function ProjectForm({ serverId, project, canPersist, onSave, onClose }) 
         />
         {backup && (
           <>
-            <Input label="Database name" value={backup.database} onChange={setBackup('database')} />
-            <Input label="Database user" value={backup.user} onChange={setBackup('user')} />
-            <Input label="Database host (optional)" value={backup.host} onChange={setBackup('host')} />
-            <Input label="Backup folder" placeholder="~/csc-backups" value={backup.folder} onChange={setBackup('folder')} />
+            <div className="form-pair">
+              <Input label="Database name" value={backup.database} onChange={setBackup('database')} />
+              <Input label="Database user" value={backup.user} onChange={setBackup('user')} />
+              <Input label="Database host (optional)" value={backup.host} onChange={setBackup('host')} />
+              <Input label="Backup folder" placeholder="~/csc-backups" value={backup.folder} onChange={setBackup('folder')} />
+            </div>
             <Input
               label="Database password"
               type="password"

@@ -34,23 +34,25 @@ export function GroupForm({ group, projects, onSave, onClose }) {
     >
       <form id="group-form" onSubmit={submit}>
         <Input label="Group name" value={name} onChange={(event) => setName(event.target.value)} autoFocus />
-        <p className="muted">Tick the projects in the order they should deploy.</p>
-        {projects.map((project) => {
-          const order = ids.indexOf(project.id)
-          return (
-            <label key={project.id} className="row check">
-              <input
-                type="checkbox"
-                checked={order !== -1}
-                onChange={(event) =>
-                  setIds(event.target.checked ? [...ids, project.id] : ids.filter((id) => id !== project.id))
-                }
-              />
-              <span dir="auto">{project.name}</span>
-              {order !== -1 && <span className="muted">{order + 1}</span>}
-            </label>
-          )
-        })}
+        <fieldset className="check-list">
+          <legend>Tick the projects in the order they should deploy</legend>
+          {projects.map((project) => {
+            const order = ids.indexOf(project.id)
+            return (
+              <label key={project.id} className="check-card">
+                <input
+                  type="checkbox"
+                  checked={order !== -1}
+                  onChange={(event) =>
+                    setIds(event.target.checked ? [...ids, project.id] : ids.filter((id) => id !== project.id))
+                  }
+                />
+                <span dir="auto">{project.name}</span>
+                {order !== -1 && <span className="order">{order + 1}</span>}
+              </label>
+            )
+          })}
+        </fieldset>
         {error && (
           <p className="danger" role="alert">
             {error}

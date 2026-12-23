@@ -1,43 +1,59 @@
-import { ArrowLeft } from 'lucide-react'
-import { Button, LogViewer, StatusBadge } from '../../ui/index.js'
+import { ArrowLeft, Check, LoaderCircle, X } from 'lucide-react'
+import { Button, IconButton, LogViewer, StatusBadge } from '../../ui/index.js'
 
 const TONES = { running: 'info', done: 'success', success: 'success', failed: 'danger' }
+const ICONS = { done: Check, running: LoaderCircle, failed: X }
+
+/** The steps of one project, joined by a line that fills as they finish. */
+function Steps({ project }) {
+  return (
+    <section className="deploy-steps" aria-label={project.name}>
+      <h3 dir="auto">{project.name}</h3>
+      <ol>
+        {project.steps.map((step) => {
+          const Icon = ICONS[step.state]
+          return (
+            <li key={step.id} data-state={step.state}>
+              <span className="deploy-node">{Icon && <Icon size={15} aria-hidden />}</span>
+              {step.label} <span className="visually-hidden">{step.state}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
 
 export function DeployView({ run, onCancel, onBack, onRetry, onStash }) {
   const running = run.status === 'running'
   return (
     <div className="log-panel">
-      <div className="toolbar">
-        <Button variant="quiet" compact onClick={onBack} disabled={running}>
-          <ArrowLeft size={14} aria-hidden /> Back
-        </Button>
+      <div className="view-head">
+        <IconButton icon={ArrowLeft} label="Back" onClick={onBack} disabled={running} />
         <h2 dir="auto">Deploy: {run.title}</h2>
         <StatusBadge tone={TONES[run.status]}>{run.status}</StatusBadge>
+        <span className="spring" />
         {running && (
           <Button variant="destructive" compact onClick={onCancel}>
             Cancel deploy
           </Button>
         )}
       </div>
-      {run.projects.map((project) => (
-        <div key={project.id} className="deploy-steps">
-          <strong dir="auto">{project.name}</strong>
-          <ol>
-            {project.steps.map((step) => (
-              <li key={step.id}>
-                {step.label} <StatusBadge tone={TONES[step.state]}>{step.state}</StatusBadge>
-              </li>
-            ))}
-          </ol>
+      {run.projects.length > 0 && (
+        <div className="panel deploy-projects">
+          {run.projects.map((project) => (
+            <Steps key={project.id} project={project} />
+          ))}
         </div>
-      ))}
+      )}
       {run.failure && run.status === 'failed' && (
-        <div className="toolbar" role="alert">
-          <span className="danger">
+        <div className="notice danger" role="alert">
+          <span>
             {run.failure.localChanges
               ? 'Files changed on the server block the pull.'
               : `Stopped: ${run.failure.message}`}
           </span>
+          <span className="spring" />
           {run.failure.localChanges && (
             <Button compact onClick={onStash}>
               Stash and retry

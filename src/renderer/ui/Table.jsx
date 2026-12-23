@@ -1,66 +1,76 @@
 import { useState } from 'react'
 import { filterRows } from './filter.js'
+import { SearchInput } from './SearchInput.jsx'
 
 /**
+ * A panel with a title, a search box and rows.
+ *
  * @param {{
- *   columns: { key: string, header: string, render?: (row: any) => any, searchText?: (row: any) => string }[],
+ *   title?: string,
+ *   columns: { key: string, header: string, end?: boolean, render?: (row: any) => any, searchText?: (row: any) => string }[],
  *   rows: any[],
  *   rowKey: (row: any) => string,
  *   searchLabel?: string,
  *   emptyMessage?: string,
+ *   note?: import('react').ReactNode,
  *   children?: import('react').ReactNode
- * }} props `children` goes beside the search box, for filters.
+ * }} props `children` goes beside the search box, for filters and actions. `end` puts
+ *   a column on the right, and a column without a `header` text is named "Actions".
  */
 export function Table({
+  title,
   columns,
   rows,
   rowKey,
   searchLabel = 'Search',
   emptyMessage = 'Nothing to show.',
+  note,
   children,
 }) {
   const [query, setQuery] = useState('')
   const visible = filterRows(rows, columns, query)
+  const side = (column) => (column.end ? 'end' : undefined)
 
   return (
-    <div className="table-wrap">
-      <div className="toolbar">
-        <input
-          type="search"
-          className="control"
-          dir="auto"
-          placeholder={searchLabel}
-          aria-label={searchLabel}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+    <section className="panel">
+      <div className="panel-head">
+        {title && (
+          <h2>
+            {title} <small aria-hidden>{rows.length}</small>
+          </h2>
+        )}
+        <SearchInput label={searchLabel} value={query} onChange={setQuery} />
         {children}
       </div>
-      <table>
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th key={column.key} scope="col">
-                {column.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map((row) => (
-            <tr key={rowKey(row)}>
-              {columns.map((column) => (
-                <td key={column.key} dir="auto">
-                  {column.render ? column.render(row) : row[column.key]}
-                </td>
+      {note && <p className="muted panel-note">{note}</p>}
+      {visible.length === 0 ? (
+        <p className="muted panel-empty">{rows.length === 0 ? emptyMessage : 'No matches.'}</p>
+      ) : (
+        <div className="panel-scroll">
+          <table>
+            <thead>
+              <tr>
+                {columns.map((column) => (
+                  <th key={column.key} scope="col" className={side(column)}>
+                    {column.header || <span className="visually-hidden">Actions</span>}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((row) => (
+                <tr key={rowKey(row)}>
+                  {columns.map((column) => (
+                    <td key={column.key} className={side(column)} dir="auto">
+                      {column.render ? column.render(row) : row[column.key]}
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {visible.length === 0 && (
-        <p className="muted">{rows.length === 0 ? emptyMessage : 'No matches.'}</p>
+            </tbody>
+          </table>
+        </div>
       )}
-    </div>
+    </section>
   )
 }

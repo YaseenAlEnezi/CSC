@@ -1,9 +1,6 @@
-/* Shared by the Docker and PM2 screens. */
-.resource-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.resource-head h2 { margin: 0; }
-.group-row th { padding-top: 16px; color: var(--accent); font-size: 12px; text-align: left; }
-.actions { display: flex; flex-wrap: wrap; gap: 4px; }
-.sub { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.number { font-family: var(--mono); white-space: nowrap; }
-.log-panel { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.log-panel h2 { margin: 0; }
+/* Shared by the screens that open a log, an editor or a deploy over their list. */
+.log-panel { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.view-head { display: flex; align-items: center; gap: 10px; }
+.view-head h2 { font-size: 17px; overflow-wrap: anywhere; }
+.group-row th { padding-top: 13px; background: none; color: var(--text); font: 500 13px/1.4 var(--display); }
+.group-row .count { margin-left: 6px; }

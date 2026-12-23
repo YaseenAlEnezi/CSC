@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Globe, RefreshCw } from 'lucide-react'
+import { Globe, Pencil, Plus, Power, PowerOff, RefreshCw } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
-import { Button, ConfirmDialog, EmptyState, ErrorState, StatusBadge, Table, useToast } from '../../ui/index.js'
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  Loading,
+  StatusBadge,
+  Table,
+  useToast,
+} from '../../ui/index.js'
+import { Offline } from '../connection/index.jsx'
 import { SiteEditor } from './SiteEditor.jsx'
 import '../docker/docker.css'
 import './nginx.css'
@@ -46,7 +57,7 @@ function NginxScreen({ server, params, active }) {
   }
 
   if (!connected) {
-    return <EmptyState icon={Globe} title="Nginx" message="Connect to the server to see its sites." />
+    return <Offline server={server} icon={Globe} title="Nginx" message="Connect to the server to see its sites." />
   }
   if (editing) return <SiteEditor server={server} site={editing} onClose={() => setEditing(null)} />
   if (error?.code === 'TOOL_MISSING') {
@@ -61,7 +72,7 @@ function NginxScreen({ server, params, active }) {
   if (error && !sites) return <ErrorState message={error.message} onRetry={reload} />
 
   const columns = [
-    { key: 'name', header: 'Site' },
+    { key: 'name', header: 'Site', render: (site) => <span className="title">{site.name}</span> },
     {
       key: 'enabled',
       header: 'State',
@@ -72,23 +83,21 @@ function NginxScreen({ server, params, active }) {
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: '',
+      end: true,
       searchText: () => '',
       render: (site) =>
         site.editable && (
           <div className="actions">
-            <Button variant="secondary" compact aria-label={`Edit ${site.name}`} onClick={() => setEditing({ name: site.name })}>
-              Edit
-            </Button>
-            <Button
-              variant={site.enabled ? 'destructive' : 'secondary'}
-              compact
+            <IconButton icon={Pencil} label="Edit" target={site.name} onClick={() => setEditing({ name: site.name })} />
+            <IconButton
+              icon={site.enabled ? PowerOff : Power}
+              label={site.enabled ? 'Disable' : 'Enable'}
+              target={site.name}
+              variant={site.enabled ? 'destructive' : 'quiet'}
               disabled={busy}
-              aria-label={`${site.enabled ? 'Disable' : 'Enable'} ${site.name}`}
               onClick={() => (site.enabled ? setPending(site) : toggle(site))}
-            >
-              {site.enabled ? 'Disable' : 'Enable'}
-            </Button>
+            />
           </div>
         ),
     },
@@ -96,31 +105,31 @@ function NginxScreen({ server, params, active }) {
 
   return (
     <>
-      <div className="resource-head">
-        <h2>Nginx</h2>
-        <div className="toolbar">
-          <Button compact onClick={() => setEditing({ isNew: true })}>
-            New proxy site
-          </Button>
-          <Button variant="secondary" compact onClick={reload}>
-            <RefreshCw size={13} aria-hidden /> Refresh
-          </Button>
-        </div>
-      </div>
       {error && (
-        <p className="danger" role="alert">
+        <p className="notice danger" role="alert">
           {error.message}
         </p>
       )}
-      {!sites && <p className="muted">Loading sites…</p>}
+      {!sites && (
+        <>
+          <h2>Nginx</h2>
+          <Loading label="Loading sites…" />
+        </>
+      )}
       {sites && (
         <Table
+          title="Nginx"
           columns={columns}
           rows={sites}
           rowKey={(site) => site.name}
           searchLabel="Search sites"
           emptyMessage="There are no sites in sites-available."
-        />
+        >
+          <Button compact onClick={() => setEditing({ isNew: true })}>
+            <Plus size={14} aria-hidden /> New proxy site
+          </Button>
+          <IconButton icon={RefreshCw} label="Refresh" onClick={reload} />
+        </Table>
       )}
       <ConfirmDialog
         open={pending !== null}

@@ -1,16 +1,54 @@
-.overview { display: flex; flex-direction: column; gap: 14px; flex: 1; }
-.overview h2 { margin: 0; }
-.overview section { display: flex; flex-direction: column; gap: 8px; }
-.stat-value { font-size: 22px; font-variant-numeric: tabular-nums; }
-.trend { width: 100%; height: 30px; }
-.trend polyline { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.meter { display: flex; align-items: center; gap: 8px; }
-.meter-track { flex: 1; min-width: 60px; height: 6px; background: var(--raised); border-radius: 999px; overflow: hidden; }
-.meter-fill { height: 100%; background: var(--accent); }
-.meter-full { background: var(--danger); }
-.meter-value { min-width: 36px; text-align: end; font-variant-numeric: tabular-nums; }
-.warning { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--danger); }
-.command {
-  display: block; max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 12px var(--mono);
+.system { display: flex; flex-wrap: wrap; gap: 8px 30px; margin: 2px 0 4px; }
+.system dt { color: var(--muted); font-size: 12px; }
+.system dd { margin: 0; text-align: left; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.stat { padding: 15px 18px 0; min-height: 206px; background: linear-gradient(#1b1827, var(--panel) 50%); overflow: visible; }
+.stat h3 { color: var(--muted); font-weight: 500; }
+.stat-value { margin: 2px 0 1px; font: 400 32px/1.2 var(--display); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat > .muted { font-size: 12px; }
+.legend { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 8px; height: 8px; border-radius: 3px; background: var(--accent-deep); }
+.legend i.legend-out { margin-left: 6px; background: var(--success-deep); }
+
+.trend { --line: var(--accent-deep); position: relative; height: 84px; margin: auto -18px 0; }
+.trend svg { display: block; border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
+.trend g { color: var(--line); }
+.trend .trend-out { --line: var(--success-deep); }
+.trend-area { fill: currentColor; opacity: 0.17; }
+.trend-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.trend circle { fill: currentColor; stroke: var(--panel); stroke-width: 2; }
+.trend line { stroke: var(--border-strong); }
+.trend-tip {
+  position: absolute; bottom: calc(100% - 6px); translate: -50% 0; padding: 4px 9px; background: var(--raised); border: 1px solid var(--border-strong);
+  border-radius: 8px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none;
 }
+.trend-tip small { margin-left: 7px; color: var(--muted); font-size: 11px; }
+
+.loads { display: grid; gap: 9px; margin: auto 0 18px; }
+.loads > div { display: grid; grid-template-columns: 42px 1fr; align-items: center; font-size: 12px; }
+.loads dt { color: var(--muted); }
+.loads dd { margin: 0; }
+
+.meter { display: flex; align-items: center; gap: 10px; }
+.meter-track { flex: 1; min-width: 50px; height: 6px; background: var(--raised); border-radius: 999px; overflow: hidden; }
+.meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent-deep), var(--accent)); transition: width 0.6s var(--ease); }
+.meter-full { background: var(--danger); }
+.meter-value { min-width: 38px; text-align: end; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.ring { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; color: var(--muted); font-size: 12px; }
+.ring > .clip { max-width: 100%; }
+.ring-dial { position: relative; width: 66px; height: 66px; }
+.ring-dial svg { width: 100%; height: 100%; rotate: 135deg; }
+.ring-dial circle { fill: none; stroke: var(--raised); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 75 100; }
+.ring-dial .ring-fill { stroke: var(--accent); transition: stroke-dasharray 0.8s var(--ease), stroke 0.3s; }
+.ring[data-full] .ring-fill { stroke: var(--danger); }
+.ring-dial span { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text); font: 500 17px/1 var(--display); font-variant-numeric: tabular-nums; }
+.ring-dial[aria-hidden] span { color: var(--muted); }
+
+.warning { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--warning); }
+.warning svg { flex: none; }
+.disks { margin: 0; padding: 0; list-style: none; }
+.disks li { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(120px, 2fr) minmax(150px, auto); align-items: center; gap: 20px; padding: 11px 18px; border-top: 1px solid var(--border); }
+.disk-name { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.disk-sizes { text-align: right; font-variant-numeric: tabular-nums; }
+.command { max-width: 420px; font: 12px var(--mono); }
