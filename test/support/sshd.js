@@ -69,6 +69,7 @@ export async function startSshd({ authorized, env }) {
   }
   return {
     port,
+    authorizedKeys: join(dir, 'authorized_keys'),
     username: userInfo().username,
     async stop() {
       child.kill()

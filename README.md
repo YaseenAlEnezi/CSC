@@ -39,7 +39,8 @@ npm run release -- --dry-run # build only
 It raises the version, checks that the app starts, builds the files for macOS, Windows and
 Linux, commits and pushes the version, and publishes the GitHub release. It needs the GitHub
 CLI once (`brew install gh`, then `gh auth login`). If an upload is cut off, run it again and
-it continues. The landing page picks up the new release by itself.
+it continues. At the end it also updates the [landing page](#landing-page), if its server is
+set up.
 
 ### Updates
 
@@ -116,6 +117,17 @@ npm run dev     # work on it
 npm run build   # makes landing/dist
 ```
 
-To publish it, copy what is **inside `landing/dist`** to the web server. They are static files
-and work at any address. Nothing has to change for a new release of CSC: the page reads the
-latest one from GitHub.
+To publish it, set your server up once. This asks for the server's password one time, unless
+you already sign in with a key:
+
+```sh
+npm run site -- setup root@SERVER   # the page is in /var/www/csc
+```
+
+From then on every `npm run release` updates the page too, and `npm run site` updates it
+without a release. The server's address stays in `~/.csc-site.json` on your computer. Only that
+folder changes, and only if it already holds this page. If you had no key, setup makes
+`~/.ssh/csc_site_ed25519`, which can sign in as that user without a password, so keep it private.
+
+The version and the download links need no publishing: the page reads the latest release from
+GitHub.

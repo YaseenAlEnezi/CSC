@@ -21,6 +21,7 @@
     "test:smoke": "npm run build && node test/smoke/smoke.mjs",
     "dist": "npm run build && electron-builder --publish never",
     "release": "node scripts/release.mjs",
+    "site": "node scripts/site.mjs",
     "postinstall": "install-electron"
   },
   "dependencies": {

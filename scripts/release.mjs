@@ -8,10 +8,12 @@
 // Installed Macs update themselves only to releases signed with ~/.csc-release-key.pem, which
 // the first release creates. Keep a copy of it somewhere safe.
 //
+// The landing page is updated last, if `npm run site -- setup` was done (see site.mjs).
+//
 // If an upload is cut off, run `npm run release` again: it continues the unfinished release
 // and uploads only the files that are missing.
 import { execFileSync } from 'node:child_process'
-import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { PUBLIC_KEY_FILE, manifest, releaseKey } from './sign.mjs'
@@ -125,6 +127,20 @@ function upload(v) {
   run('gh', ['release', 'upload', tag, 'dist/update.json', '--clobber'])
   run('gh', ['release', 'edit', tag, '--draft=false', '--latest'])
   console.log(`\n✓ CSC ${v} is published.`)
+  updateSite()
+}
+
+/** The landing page goes out with each release. The release is already public, so a problem here only warns. */
+function updateSite() {
+  if (!existsSync(join(homedir(), '.csc-site.json'))) {
+    console.log('\nThe landing page was not updated: no server is set up. Run once: npm run site -- setup root@SERVER')
+    return
+  }
+  try {
+    run(process.execPath, ['scripts/site.mjs'])
+  } catch {
+    console.error(`\nThe app is released, but the landing page was not updated (see above). To try again: npm run site`)
+  }
 }
 
 checks()
