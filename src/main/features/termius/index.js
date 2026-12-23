@@ -10,11 +10,12 @@ import { decodeKey, decryptDatabase } from './decrypt.js'
 import { findDatabase, readLocalKey } from './locate.js'
 import { buildImport } from './parse.js'
 
-// The package's ESM build is broken, so it is loaded through require. It is loaded only
-// when an import runs, so the WASM is not paid for at startup.
-const require = createRequire(import.meta.url)
+// The package's ESM build is broken, so it is loaded through require. The name is not
+// `require`, which the bundler already declares in the built main process. It is loaded
+// only when an import runs, so the WASM is not paid for at startup.
+const requireCjs = createRequire(import.meta.url)
 const loadSodium = async () => {
-  const sodium = require('libsodium-wrappers')
+  const sodium = requireCjs('libsodium-wrappers')
   await sodium.ready
   return sodium
 }
