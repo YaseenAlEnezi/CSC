@@ -219,14 +219,23 @@ function ProjectsScreen({ server, active }) {
           >
             <Rocket size={14} aria-hidden /> Deploy
           </Button>
-          {project.domain && project.port && (
+          {project.domain && (project.port || project.type === 'static' || project.type === 'vite') && (
             <IconButton
               icon={Globe}
               label="Nginx site"
               target={project.name}
               onClick={() =>
                 openServer(server.id, 'nginx', {
-                  site: { name: project.domain.split(' ')[0].replace(/[^A-Za-z0-9.-]/g, '') || 'site', domain: project.domain, port: project.port },
+                  site: {
+                    name: project.domain.split(' ')[0].replace(/[^A-Za-z0-9.-]/g, '') || 'site',
+                    domain: project.domain,
+                    port: project.port,
+                    // Without a port there is no app to pass to: the files are served. Vite builds into dist.
+                    ...(!project.port && {
+                      folder: project.type === 'vite' ? `${project.folder}/dist` : project.folder,
+                      spa: project.type === 'vite',
+                    }),
+                  },
                 })
               }
             />

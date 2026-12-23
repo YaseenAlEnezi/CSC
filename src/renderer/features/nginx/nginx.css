@@ -2,3 +2,5 @@
 .site-fields .field { flex: 1; min-width: 160px; margin: 0; }
 .site-text { flex: 1; min-height: 260px; }
 .site-error { display: block; white-space: pre-wrap; font: 12px/1.6 var(--mono); }
+label.site-option { align-self: flex-start; white-space: normal; }
+.notice.warning { color: var(--warning); }

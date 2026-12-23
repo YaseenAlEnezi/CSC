@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { call } from '../../app/api.js'
-import { Button, ConfirmDialog, ErrorState, IconButton, Input, useToast } from '../../ui/index.js'
+import { Button, ConfirmDialog, ErrorState, IconButton, Input, Segmented, useToast } from '../../ui/index.js'
 
 /**
- * Edits one site, or makes a new reverse proxy site when `site.isNew` is set.
+ * Edits one site, or makes a new site when `site.isNew` is set.
  * Saving tests the configuration on the server and undoes the change if it fails.
  */
 export function SiteEditor({ server, site, onClose }) {
@@ -12,6 +12,10 @@ export function SiteEditor({ server, site, onClose }) {
   const [name, setName] = useState(site.name ?? '')
   const [domain, setDomain] = useState(site.domain ?? '')
   const [port, setPort] = useState(site.port ? String(site.port) : '')
+  const [kind, setKind] = useState(site.folder ? 'static' : 'proxy')
+  const [folder, setFolder] = useState(site.folder ?? '')
+  const [spa, setSpa] = useState(Boolean(site.spa))
+  const [warning, setWarning] = useState(null)
   const [content, setContent] = useState(null)
   const [hash, setHash] = useState(null)
   const [enable, setEnable] = useState(true)
@@ -34,12 +38,22 @@ export function SiteEditor({ server, site, onClose }) {
   async function generate(event) {
     event.preventDefault()
     try {
-      const made = await call('nginx:template', { serverId: server.id, domain, port: Number(port) })
+      const made = await call('nginx:template', { serverId: server.id, kind, domain, port: Number(port), folder, spa })
       setContent(made.content)
+      setWarning(made.warning)
       setError(null)
     } catch (failure) {
       setError(failure.message)
     }
+  }
+
+  // The other kind has another configuration, so the one shown would mislead.
+  function choose(next) {
+    if (next === kind) return
+    setKind(next)
+    setContent(null)
+    setWarning(null)
+    setError(null)
   }
 
   async function save() {
@@ -61,7 +75,7 @@ export function SiteEditor({ server, site, onClose }) {
     <div className="log-panel">
       <div className="view-head">
         <IconButton icon={ArrowLeft} label="Back" onClick={onClose} />
-        <h2 dir="auto">{site.isNew ? 'New reverse proxy site' : site.name}</h2>
+        <h2 dir="auto">{site.isNew ? 'New site' : site.name}</h2>
         <span className="spring" />
         {content !== null && site.isNew && (
           <label className="switch-label">
@@ -77,14 +91,47 @@ export function SiteEditor({ server, site, onClose }) {
       </div>
       {loadError && <ErrorState message={loadError} />}
       {site.isNew && (
-        <form className="site-fields" onSubmit={generate}>
-          <Input label="Site name" value={name} onChange={(event) => setName(event.target.value)} />
-          <Input label="Domain" value={domain} onChange={(event) => setDomain(event.target.value)} />
-          <Input label="App port" inputMode="numeric" value={port} onChange={(event) => setPort(event.target.value)} />
-          <Button type="submit" variant="secondary">
-            {content === null ? 'Create configuration' : 'Create again'}
-          </Button>
-        </form>
+        <>
+          <div>
+            <Segmented
+              label="Kind of site"
+              value={kind}
+              onChange={choose}
+              options={[
+                { value: 'proxy', label: 'Running app (port)' },
+                { value: 'static', label: 'Static files (folder)' },
+              ]}
+            />
+          </div>
+          <form className="site-fields" onSubmit={generate}>
+            <Input label="Site name" value={name} onChange={(event) => setName(event.target.value)} />
+            <Input label="Domain" value={domain} onChange={(event) => setDomain(event.target.value)} />
+            {kind === 'proxy' ? (
+              <Input label="App port" inputMode="numeric" value={port} onChange={(event) => setPort(event.target.value)} />
+            ) : (
+              <Input
+                label="Folder on the server"
+                placeholder="/var/www/site"
+                value={folder}
+                onChange={(event) => setFolder(event.target.value)}
+              />
+            )}
+            <Button type="submit" variant="secondary">
+              {content === null ? 'Create configuration' : 'Create again'}
+            </Button>
+          </form>
+          {kind === 'static' && (
+            <label className="switch-label site-option">
+              <input className="switch" type="checkbox" checked={spa} onChange={(event) => setSpa(event.target.checked)} />
+              Single-page app (React, Vue): every path opens index.html
+            </label>
+          )}
+          {warning && content !== null && (
+            <p className="notice warning" role="status">
+              {warning}
+            </p>
+          )}
+        </>
       )}
       {content !== null && (
         <textarea

@@ -129,7 +129,7 @@ function NginxScreen({ server, params, active }) {
           emptyMessage="There are no sites in sites-available."
         >
           <Button compact onClick={() => setEditing({ isNew: true })}>
-            <Plus size={14} aria-hidden /> New proxy site
+            <Plus size={14} aria-hidden /> New site
           </Button>
           <IconButton icon={RefreshCw} label="Refresh" onClick={reload} />
         </Table>

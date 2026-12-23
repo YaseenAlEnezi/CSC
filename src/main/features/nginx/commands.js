@@ -112,3 +112,25 @@ export const proxySite = ({ domain, port }) => `server {
     }
 }
 `
+
+/** A folder of files served as they are: a landing page, or the build of a React or Vue app. */
+export const staticSite = ({ domain, folder, spa }) => `server {
+    listen 80;
+    server_name ${domain};
+    root ${/[\s#]/.test(folder) ? `"${folder}"` : folder};
+    index index.html index.htm;
+
+    location / {
+        try_files $uri $uri/ ${spa ? '/index.html' : '=404'};
+    }
+
+    # Hides .git, .env and the like. .well-known stays open for HTTPS certificates.
+    location ~ /\\.(?!well-known) {
+        deny all;
+    }
+}
+`
+
+/** Says what would stop Nginx from serving the folder. `nginx -t` does not look. */
+export const checkFolder = (folder) => `[ -d ${quote(folder)} ] || { echo folder; exit 0; }
+[ -f ${quote(folder)}/index.html ] || [ -f ${quote(folder)}/index.htm ] || echo index`

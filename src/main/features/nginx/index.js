@@ -1,7 +1,7 @@
 // IPC operations of the "nginx" feature.
 import { createHash } from 'node:crypto'
 import { CscError } from '../../../shared/errors.js'
-import { domains, port } from '../projects/validate.js'
+import { domains, folderPath, port } from '../projects/validate.js'
 import * as commands from './commands.js'
 
 const MAX_SITE = 256 * 1024
@@ -40,6 +40,28 @@ export function register({ ipc, ssh, root = '/etc/nginx', sudo = true }) {
     return value
   }
 
+  // The folder is written into the configuration as it is, so what Nginx would read
+  // as more than a path is refused. `~` means nothing to Nginx.
+  const siteFolder = (value) => {
+    const message = 'Give the full path of the folder, such as /var/www/site.'
+    const folder = folderPath(value, message)
+    // eslint-disable-next-line no-control-regex
+    if (!folder.startsWith('/') || folder === '/' || /[\u0000-\u001f"'\\$;{}]/.test(folder)) {
+      throw new CscError('INVALID_INPUT', message)
+    }
+    return folder
+  }
+
+  async function folderWarning(serverId, folder) {
+    const found = (await run(serverId, commands.checkFolder(folder))).trim()
+    if (found === 'folder') return `${folder} is not on the server yet. Upload your files there.`
+    if (found === 'index') return `${folder} has no index.html, so the site will show an error.`
+    if (/^\/(root|home)(\/|$)/.test(folder)) {
+      return 'Nginx often may not read inside /root or /home. If the site answers 403, move the files to /var/www.'
+    }
+    return null
+  }
+
   async function run(serverId, script, name, options) {
     const result = await ssh.exec(serverId, script, { timeoutMs: 60_000, ...options })
     if (result.code !== 0) throw failure(result, name)
@@ -63,9 +85,17 @@ export function register({ ipc, ssh, root = '/etc/nginx', sudo = true }) {
     return { content, hash: hashOf(content) }
   })
 
-  handle('nginx:template', (payload) => ({
-    content: commands.proxySite({ domain: domains(payload.domain), port: port(payload.port) }),
-  }))
+  handle('nginx:template', async (payload) => {
+    const domain = domains(payload.domain)
+    if (payload.kind !== 'static') {
+      return { content: commands.proxySite({ domain, port: port(payload.port) }), warning: null }
+    }
+    const folder = siteFolder(payload.folder)
+    return {
+      content: commands.staticSite({ domain, folder, spa: Boolean(payload.spa) }),
+      warning: await folderWarning(payload.serverId, folder),
+    }
+  })
 
   // `hash` is null for a new site, which must not exist yet.
   handle('nginx:write', async ({ serverId, name, content, hash = null, enable = false }) => {
