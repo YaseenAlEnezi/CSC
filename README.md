@@ -67,7 +67,7 @@ errors are logged and replaced by a general message.
 ## Projects and deploys
 
 The Projects tab keeps projects and their deploy history on this computer
-(`projects.json`); database passwords go to the encrypted secrets file. **Choose from server** lists the
+(`projects.json`); database passwords go to the encrypted secrets file. **Add from PM2** lists the projects PM2 runs, and **Choose from server** lists all the
 projects that are already there, found from PM2, the listening ports, Nginx, Docker Compose
 and the folders, with each one's port and domain where they can be found. Looking changes
 nothing on the server, and of a `.env` file only the `PORT` number is read. A server that

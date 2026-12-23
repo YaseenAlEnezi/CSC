@@ -432,6 +432,12 @@ export function assemble(found, docker, described) {
     .sort((a, b) => b.running - a.running || a.name.localeCompare(b.name))
 }
 
+/** PM2 processes that are in none of the projects, so that they are not left out silently. */
+export function unplaced(found, projects) {
+  const placed = new Set(projects.flatMap((project) => project.pm2Name.split(', ')))
+  return [...new Set(found.processes.map((item) => item.name))].filter((name) => !placed.has(name))
+}
+
 export async function discover(ssh, serverId) {
   const notes = []
   const first = await ssh.exec(serverId, scan, { timeoutMs: 60_000 })
@@ -455,5 +461,6 @@ export async function discover(ssh, serverId) {
     const second = await ssh.exec(serverId, inspect, { input: `${folders.join('\n')}\n`, timeoutMs: 60_000 })
     described = parseInspect(second.stdout, folders)
   }
-  return { home: found.home, vpsPilot: found.vpsPilot, projects: assemble(found, docker, described), notes }
+  const projects = assemble(found, docker, described)
+  return { home: found.home, vpsPilot: found.vpsPilot, projects, unplaced: unplaced(found, projects), notes }
 }

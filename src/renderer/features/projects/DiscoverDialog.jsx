@@ -18,8 +18,8 @@ const describe = (project) =>
 /** A saved project is offered again only when there is something to fill in. */
 const choosable = (project) => !project.savedId || Object.keys(project.missing).length > 0
 
-/** The projects that are on the server, to tick and add. */
-export function DiscoverDialog({ serverId, saved, onClose, onChanged }) {
+/** The projects that are on the server, to tick and add. With `source`, only those found there. */
+export function DiscoverDialog({ serverId, source, saved, onClose, onChanged }) {
   const [found, setFound] = useState(null)
   const [error, setError] = useState(null)
   const [chosen, setChosen] = useState(() => new Set())
@@ -86,7 +86,8 @@ export function DiscoverDialog({ serverId, saved, onClose, onChanged }) {
     })
 
   const wanted = search.trim().toLowerCase()
-  const shown = (found?.projects ?? []).filter((project) =>
+  const offered = (found?.projects ?? []).filter((project) => !source || project.sources.includes(source))
+  const shown = offered.filter((project) =>
     `${project.name} ${project.folder} ${describe(project)}`.toLowerCase().includes(wanted),
   )
 
@@ -94,11 +95,11 @@ export function DiscoverDialog({ serverId, saved, onClose, onChanged }) {
     <Dialog
       open
       className="discover"
-      title="Projects on this server"
+      title={source === 'PM2' ? 'Projects from PM2' : 'Projects on this server'}
       onClose={onClose}
       actions={
         <>
-          {found?.vpsPilot && (
+          {found?.vpsPilot && !source && (
             <Button variant="quiet" disabled={busy} onClick={importFile}>
               Import from vps-pilot
             </Button>
@@ -121,9 +122,29 @@ export function DiscoverDialog({ serverId, saved, onClose, onChanged }) {
               {note}
             </p>
           ))}
-          {found.projects.length === 0 && <p className="muted">No projects were found. You can add one by hand.</p>}
-          {found.projects.length > 0 && (
-            <Input label="Search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+          {offered.length === 0 && (
+            <p className="muted">
+              {source === 'PM2'
+                ? 'PM2 has no projects for this user on the server.'
+                : 'No projects were found. You can add one by hand.'}
+            </p>
+          )}
+          {source === 'PM2' && found.unplaced.length > 0 && (
+            <p className="muted">
+              No folder was found for: <bdi dir="ltr">{found.unplaced.join(', ')}</bdi>. Add these by hand.
+            </p>
+          )}
+          {offered.length > 0 && (
+            <>
+              <Input label="Search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+              <Button
+                variant="quiet"
+                compact
+                onClick={() => setChosen(new Set([...chosen, ...shown.filter(choosable).map((each) => each.folder)]))}
+              >
+                Select all
+              </Button>
+            </>
           )}
           <ul className="found">
             {shown.map((project) => (

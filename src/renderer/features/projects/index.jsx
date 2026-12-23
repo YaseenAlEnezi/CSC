@@ -212,7 +212,10 @@ function ProjectsScreen({ server, active }) {
       <div className="resource-head">
         <h2>Projects</h2>
         <div className="toolbar">
-          <Button compact onClick={() => setDialog({ kind: 'discover' })}>
+          <Button compact onClick={() => setDialog({ kind: 'discover', source: 'PM2' })}>
+            Add from PM2
+          </Button>
+          <Button variant="secondary" compact onClick={() => setDialog({ kind: 'discover' })}>
             Choose from server
           </Button>
           <Button variant="secondary" compact onClick={() => setDialog({ kind: 'edit' })}>
@@ -251,7 +254,13 @@ function ProjectsScreen({ server, active }) {
       />
 
       {dialog?.kind === 'discover' && (
-        <DiscoverDialog serverId={server.id} saved={data.projects} onClose={close} onChanged={reload} />
+        <DiscoverDialog
+          serverId={server.id}
+          source={dialog.source}
+          saved={data.projects}
+          onClose={close}
+          onChanged={reload}
+        />
       )}
       {dialog?.kind === 'edit' && (
         <ProjectForm

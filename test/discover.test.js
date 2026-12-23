@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assemble, foldersOf, listening, parseContainers, parseInspect, parseScan, sites } from '../src/main/features/projects/discover.js'
+import { assemble, foldersOf, listening, parseContainers, parseInspect, parseScan, sites, unplaced } from '../src/main/features/projects/discover.js'
 import { stepsOf } from '../src/main/features/projects/deploy.js'
 import { restart } from '../src/main/features/projects/commands.js'
 import { projectFields } from '../src/main/features/projects/validate.js'
@@ -95,6 +95,8 @@ describe('project discovery', () => {
     expect(by['/srv/db']).toMatchObject({ type: 'docker', port: 5433 })
     expect(JSON.stringify(projects)).not.toContain('fake-secret')
     for (const project of projects) expect(() => projectFields(project)).not.toThrow()
+    expect(unplaced(found, projects)).toEqual([])
+    expect(unplaced(found, [])).toEqual(['shop', 'shop-worker', 'api'])
   })
 
   it('restarts every process, and installs nothing for static and Docker projects', () => {

@@ -64,7 +64,7 @@ export function register({ ipc, stores, ssh }) {
   })
 
   handle('projects:discover', async ({ serverId }) => {
-    const { home, vpsPilot, projects: found, notes } = await discover(ssh, serverId)
+    const { home, vpsPilot, projects: found, unplaced, notes } = await discover(ssh, serverId)
     const saved = (await projects.list(serverId)).projects
     const absolute = (folder) => folder.replace(/^~(?=\/|$)/, home)
     const list = found.map((project) => {
@@ -76,7 +76,7 @@ export function register({ ipc, stores, ssh }) {
       )
       return { ...project, savedId: same.id, missing }
     })
-    return { projects: list, notes, vpsPilot }
+    return { projects: list, unplaced, notes, vpsPilot }
   })
 
   handle('projects:import', async ({ serverId }) => {
