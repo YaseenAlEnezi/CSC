@@ -5,5 +5,7 @@ export const invoke = [
   'servers:delete',
   'servers:import-ssh-config',
   'servers:choose-key-file',
+  'termius:detect',
+  'termius:import',
 ]
 export const events = []

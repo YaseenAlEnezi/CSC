@@ -8,10 +8,11 @@ import * as pm2 from './pm2/index.js'
 import * as nginx from './nginx/index.js'
 import * as files from './files/index.js'
 import * as logs from './logs/index.js'
+import * as termius from './termius/index.js'
 import * as ssh from '../ssh/ipc.js'
 import * as servers from '../store/servers.ipc.js'
 
-const features = [servers, ssh, terminal, overview, home, projects, services, docker, pm2, nginx, files, logs]
+const features = [servers, ssh, terminal, overview, home, projects, services, docker, pm2, nginx, files, logs, termius]
 
 /** @param {{ ipc: any, stores: any, ssh: any }} context */
 export function registerFeatures(context) {

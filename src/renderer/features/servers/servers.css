@@ -15,3 +15,12 @@
 .server-delete { margin-right: auto; }
 .server-host-key { margin: 6px 0 8px; padding: 14px; background: var(--well); border: 1px solid var(--border); border-radius: 11px; }
 .server-host-key h3 { margin: 0 0 6px; }
+
+/* The steps shown in the Termius key dialog. */
+.dialog .help {
+  margin: 0 0 4px;
+  padding-inline-start: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}

@@ -8,6 +8,7 @@ import { Button, Dialog, IconButton, SearchInput, useToast } from '../../ui/inde
 import { groupServers } from './groups.js'
 import { importSummary } from './importSummary.js'
 import { ServerEditor } from './ServerEditor.jsx'
+import { TermiusImport } from './TermiusImport.jsx'
 import './servers.css'
 
 /**
@@ -51,6 +52,7 @@ export function ServerList({ selectedId, onSelect, editing, onEdit }) {
             disabled={importing}
             onClick={importConfig}
           />
+          <TermiusImport onImported={reload} />
           <IconButton icon={Plus} label="Add server" onClick={() => onEdit({ server: null })} />
         </div>
         {servers.length > 0 && (
