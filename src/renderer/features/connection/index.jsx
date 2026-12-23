@@ -104,7 +104,8 @@ function fieldsOf(prompt) {
 function Prompt({ prompt, onAnswer }) {
   const fields = fieldsOf(prompt)
   const [values, setValues] = useState(() => fields.map(() => ''))
-  const [remember, setRemember] = useState(false)
+  // Saved unless the person unticks it.
+  const [remember, setRemember] = useState(true)
   const cancel = () => onAnswer({ id: prompt.id, cancelled: true })
   const submit = (event) => {
     event?.preventDefault()

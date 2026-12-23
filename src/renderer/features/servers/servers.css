@@ -11,6 +11,8 @@
 .server-password, .server-key { display: flex; gap: 8px; align-items: start; }
 :is(.server-password, .server-key) > .field { flex: 1; }
 :is(.server-password, .server-key) > .button { margin-top: 24px; }
+.server-secret { display: flex; align-items: center; gap: 2px; }
+.server-secret > .control { flex: 1; min-width: 0; }
 .server-password + .muted { margin: -6px 0 14px; font-size: 12px; }
 .server-delete { margin-right: auto; }
 .server-host-key { margin: 6px 0 8px; padding: 14px; background: var(--well); border: 1px solid var(--border); border-radius: 11px; }

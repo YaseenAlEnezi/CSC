@@ -140,6 +140,15 @@ describe('server operations', () => {
     expect(await secrets.getSecret(id, 'password')).toBeNull()
   })
 
+  it('reveals the saved password only on request', async () => {
+    const { run, server } = await setup()
+    const info = await run('servers:password-info', { serverId: server.id })
+    expect(JSON.stringify(info)).not.toContain('hunter2')
+    expect((await run('servers:reveal-password', { serverId: server.id })).data).toBe('hunter2')
+    expect((await run('servers:reveal-password', { serverId: 'other' })).data).toBeNull()
+    expect((await run('servers:reveal-password', {})).error.code).toBe('INVALID_INPUT')
+  })
+
   it('keeps the password typed together with a new address', async () => {
     const { run, secrets, server } = await setup()
     await run('servers:save', { server: { ...server, host: '203.0.113.11' }, password: 'next' })

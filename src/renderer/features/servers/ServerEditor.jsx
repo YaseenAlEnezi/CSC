@@ -1,7 +1,9 @@
 import { useEffect, useId, useState } from 'react'
+import { Copy, Eye, EyeOff } from 'lucide-react'
 import { ENDPOINT_FIELDS, validateServer } from '../../../shared/servers.js'
 import { call } from '../../app/api.js'
 import { Button, Combobox, ConfirmDialog, Dialog, Input, Select, useToast } from '../../ui/index.js'
+import { Field } from '../../ui/Field.jsx'
 import { HostKeySettings } from '../connection/index.jsx'
 
 const AUTH_OPTIONS = [
@@ -20,9 +22,12 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [password, setPassword] = useState('')
+  const [revealed, setRevealed] = useState('') // the saved one, only while it is on screen
+  const [visible, setVisible] = useState(false)
   const [removePassword, setRemovePassword] = useState(false)
   const [stored, setStored] = useState({ saved: false, canPersist: true })
   const formId = useId()
+  const passwordId = useId()
   const toast = useToast()
 
   useEffect(() => {
@@ -46,6 +51,23 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
     )
   const keepable = stored.saved && !moved
   const removing = keepable && removePassword
+
+  const savedPassword = () => call('servers:reveal-password', { serverId: server.id })
+
+  const toggleVisible = () =>
+    run(async () => {
+      if (visible) setRevealed('')
+      else if (!password && keepable && !removing) setRevealed((await savedPassword()) ?? '')
+      setVisible(!visible)
+    })
+
+  const copyPassword = () =>
+    run(async () => {
+      const text = password || (await savedPassword())
+      if (!text) return
+      await navigator.clipboard.writeText(text)
+      toast.success('Password copied.')
+    })
 
   // Errors appear after the first attempt to save, then follow what is typed.
   const errors = submitted ? validateServer(form).errors : {}
@@ -150,20 +172,51 @@ export function ServerEditor({ server, groups, onClose, onSaved, onDeleted }) {
           )}
           {usesPassword && (
             <div className="server-password">
-              <Input
-                label="Password (optional)"
-                type="password"
-                autoComplete="new-password"
-                placeholder={keepable && !removing ? 'Saved. Type to replace it.' : ''}
-                disabled={removing}
-                value={removing ? '' : password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
+              <Field id={passwordId} label="Password (optional)">
+                <div className="server-secret">
+                  <input
+                    id={passwordId}
+                    className="control"
+                    dir="ltr"
+                    spellCheck={false}
+                    type={visible ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    placeholder={keepable && !removing ? '••••••••••••' : ''}
+                    disabled={removing}
+                    value={removing ? '' : password || (keepable ? revealed : '')}
+                    onChange={(event) => {
+                      setRevealed('')
+                      setPassword(event.target.value)
+                    }}
+                  />
+                  <Button
+                    variant="quiet"
+                    compact
+                    aria-label={visible ? 'Hide password' : 'Show password'}
+                    data-tip={visible ? 'Hide password' : 'Show password'}
+                    disabled={removing}
+                    onClick={toggleVisible}
+                  >
+                    {visible ? <EyeOff size={15} aria-hidden /> : <Eye size={15} aria-hidden />}
+                  </Button>
+                  <Button
+                    variant="quiet"
+                    compact
+                    aria-label="Copy password"
+                    data-tip="Copy password"
+                    disabled={removing || (!password && !keepable)}
+                    onClick={copyPassword}
+                  >
+                    <Copy size={15} aria-hidden />
+                  </Button>
+                </div>
+              </Field>
               {keepable && (
                 <Button
                   variant="secondary"
                   onClick={() => {
                     setPassword('')
+                    setRevealed('')
                     setRemovePassword(!removing)
                   }}
                 >

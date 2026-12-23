@@ -23,13 +23,18 @@ function requirePassword(password) {
 export function register({ ipc, stores, ssh }) {
   ipc.handle('servers:list', () => stores.servers.list())
 
-  // The password itself is never sent back to the window.
+  // Only says whether there is one. The password itself goes to the window in
+  // `servers:reveal-password`, when the person asks to see or copy it.
   ipc.handle('servers:password-info', async (payload) => ({
     saved:
       typeof payload?.serverId === 'string' &&
       (await stores.secrets.getSecret(payload.serverId, 'password')) !== null,
     canPersist: await stores.secrets.canPersist(),
   }))
+
+  ipc.handle('servers:reveal-password', (payload) =>
+    stores.secrets.getSecret(requireId(payload), 'password'),
+  )
 
   ipc.handle('servers:save', async (payload) => {
     const password = requirePassword(payload?.password)
