@@ -1,6 +1,7 @@
 // A deploy and the Nginx scripts over a real sshd, with real git and npm and
 // stand-ins for pm2, pg_dump, nginx and systemctl.
 import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { chmod, mkdir, mkdtemp, readdir, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -12,6 +13,7 @@ import { testClient } from './support/client.js'
 import { makeKey, SSHD, startSshd } from './support/sshd.js'
 
 const posix = process.platform !== 'win32'
+const PNPM = existsSync(join(dirname(process.execPath), 'pnpm'))
 if (process.env.CI && !SSHD) throw new Error('CI needs sshd for the SSH tests.')
 
 describe.skipIf(!posix || !SSHD)('projects and nginx over OpenSSH', () => {
@@ -58,7 +60,7 @@ describe.skipIf(!posix || !SSHD)('projects and nginx over OpenSSH', () => {
       await writeFile(join(bin, name), `#!/bin/sh\necho "${name} $*" >> "$CSC_RAN"\n${body}\n`)
       await chmod(join(bin, name), 0o755)
     }
-    await tool('pm2', '')
+    await tool('pm2', '[ "$1 $2" != "describe missing-one" ]')
     await tool('pg_dump', 'cat "$PGPASSFILE" >> "$CSC_RAN"; stat -c %a "$PGPASSFILE" >> "$CSC_RAN"; echo "-- dump"')
     await tool('systemctl', '')
     await tool('nginx', 'if grep -Rq BROKEN "$CSC_SITES"; then echo "nginx: [emerg] broken" >&2; exit 1; fi')
@@ -124,7 +126,7 @@ describe.skipIf(!posix || !SSHD)('projects and nginx over OpenSSH', () => {
     await publish({ 'notes.txt': 'two\n' }, 'second')
     const result = await deploy({ projectId: project.id })
     expect(result.end, result.output).toMatchObject({ type: 'end', status: 'success' })
-    expect(result.steps).toEqual(['backup:done', 'pull:done', 'install:done', 'build:done', 'restart:done'])
+    expect(result.steps).toEqual(['check:done', 'backup:done', 'pull:done', 'install:done', 'build:done', 'restart:done'])
     expect(result.output).toContain('built')
     expect(await readFile(join(app, 'notes.txt'), 'utf8')).toBe('two\n')
 
@@ -145,12 +147,90 @@ describe.skipIf(!posix || !SSHD)('projects and nginx over OpenSSH', () => {
     expect(await readFile(join(dir, 'data/projects.json'), 'utf8')).not.toContain('hunter2')
   }, 60_000)
 
+  it.skipIf(!PNPM)('installs a monorepo with pnpm from its top, and builds what an app uses', async () => {
+    const mono = join(dir, 'mono')
+    const write = async (path, value) => {
+      await mkdir(dirname(join(mono, path)), { recursive: true })
+      await writeFile(join(mono, path), typeof value === 'string' ? value : JSON.stringify(value))
+    }
+    const pkg = (name, extra) => ({
+      name,
+      version: '1.0.0',
+      private: true,
+      scripts: { build: `echo built-${name}` },
+      ...extra,
+    })
+    await write('package.json', { name: 'mono', private: true })
+    await write('pnpm-workspace.yaml', 'packages:\n  - apps/*\n  - packages/*\n')
+    await write('apps/admin/package.json', pkg('admin', { dependencies: { shared: 'workspace:*' } }))
+    await write('apps/other/package.json', pkg('other'))
+    await write('packages/shared/package.json', pkg('shared'))
+    // What a failed `npm install` or an old setup may have left in the app.
+    await write('apps/admin/package-lock.json', {})
+    git(mono, 'init', '-q', '-b', 'main')
+    git(mono, 'add', '-A')
+    git(mono, 'commit', '-qm', 'first')
+    const remote = join(dir, 'mono-origin')
+    git(dir, 'clone', '-q', '--bare', mono, remote)
+    git(mono, 'remote', 'add', 'origin', remote)
+
+    const admin = await invoke('projects:save', {
+      project: { name: 'admin', folder: join(mono, 'apps/admin'), type: 'node', build: true },
+    })
+    const result = await deploy({ projectId: admin.id })
+    expect(result.end, result.output).toMatchObject({ status: 'success' })
+    expect(result.output).toContain('Installing with pnpm in ')
+    expect(result.output.indexOf('built-shared')).toBeGreaterThan(-1)
+    expect(result.output.indexOf('built-admin')).toBeGreaterThan(result.output.indexOf('built-shared'))
+    expect(result.output).not.toContain('built-other')
+  }, 60_000)
+
+  it('sets a rewritten lockfile aside, and puts the old build output back when a build fails', async () => {
+    const lock = (version) => `${JSON.stringify({ name: 'sample', version, lockfileVersion: 3, packages: {} })}\n`
+    await publish({ '.gitignore': 'node_modules\ndist\n', 'package-lock.json': lock('1.0.0') }, 'lockfile')
+    await rm(join(app, 'package-lock.json'), { force: true })
+    git(app, 'pull', '-q')
+    await mkdir(join(app, 'dist'), { recursive: true })
+    await writeFile(join(app, 'dist/index.js'), 'old')
+    await writeFile(join(app, 'package-lock.json'), lock('0.0.1'))
+    await publish(
+      { 'package.json': manifest('rm -rf dist && mkdir dist && exit 1'), 'package-lock.json': lock('1.0.1') },
+      'breaks the build',
+    )
+    const plain = await invoke('projects:save', {
+      project: { name: 'plain', folder: app, type: 'node', build: true },
+    })
+
+    const result = await deploy({ projectId: plain.id })
+    expect(result.end, result.output).toMatchObject({ status: 'failed', failure: { step: 'build' } })
+    expect(result.output).toContain('Setting aside the lockfile')
+    expect(git(app, 'stash', 'list')).toContain('lockfile changed')
+    expect(result.output).toContain('The previous dist folder was put back.')
+    expect(await readFile(join(app, 'dist/index.js'), 'utf8')).toBe('old')
+
+    git(origin, 'rm', '-q', 'package-lock.json')
+    await publish({ '.gitignore': 'node_modules\npackage-lock.json\ndist\n' }, 'no lockfile')
+    git(app, 'checkout', '-q', '--', '.')
+    git(app, 'pull', '-q')
+  }, 60_000)
+
+  it('stops before changing anything when PM2 does not know the process', async () => {
+    const lost = await invoke('projects:save', {
+      project: { name: 'lost', folder: app, type: 'node', pm2Name: 'missing-one' },
+    })
+    const before = git(app, 'rev-parse', 'HEAD')
+    const result = await deploy({ projectId: lost.id })
+    expect(result.end).toMatchObject({ status: 'failed', failure: { step: 'check' } })
+    expect(result.end.failure.message).toContain('no process called missing-one')
+    expect(git(app, 'rev-parse', 'HEAD')).toBe(before)
+  }, 60_000)
+
   it('stops at a failing build and does not restart PM2', async () => {
     await rm(join(dir, 'ran'))
     await publish({ 'package.json': manifest('exit 1') }, 'broken build')
     const result = await deploy({ projectId: project.id })
     expect(result.end).toMatchObject({ status: 'failed', failure: { step: 'build', localChanges: false } })
-    expect(await ran()).not.toContain('pm2 ')
+    expect(await ran()).not.toContain('pm2 restart')
   }, 60_000)
 
   it('stops on local changes and stashes them only when asked', async () => {

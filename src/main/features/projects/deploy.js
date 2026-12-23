@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { CscError } from '../../../shared/errors.js'
 import * as commands from './commands.js'
+import { explain } from './explain.js'
 
 const TAIL = 4000
 
@@ -9,6 +10,7 @@ export function stepsOf(project) {
   // A static site and a Compose project have no packages to install on the server itself.
   const node = project.type !== 'static' && project.type !== 'docker'
   return [
+    ['check', 'Check the server'],
     project.backup && ['backup', 'Database backup'],
     ['pull', 'Git pull'],
     node && ['install', 'Install packages'],
@@ -57,6 +59,11 @@ export function createDeployer({ ssh, projects, secrets, emit }) {
     return stdout.trim()
   }
 
+  async function packages(run, project) {
+    const [tool, root] = (await read(run, commands.manager(project))).split('\n')
+    return { tool, root }
+  }
+
   async function backup(run, project) {
     const password = await secrets.getSecret(run.serverId, `db:${project.id}`)
     if (password === null) return step(run, commands.dump(project, null))
@@ -72,7 +79,19 @@ export function createDeployer({ ssh, projects, secrets, emit }) {
     }
   }
 
+  /** Runs a step, and once more in another way when its output shows that this helps. */
+  async function retrying(run, script, problem, note, other) {
+    try {
+      await step(run, script)
+    } catch (error) {
+      if (!problem.test(error.tail ?? '')) throw error
+      run.send({ type: 'output', data: `\n${note}\n` })
+      await step(run, other)
+    }
+  }
+
   const actions = {
+    check: (run, project) => step(run, commands.check(project)),
     backup,
     async pull(run, project, entry, options) {
       entry.before = await read(run, commands.commit(project))
@@ -86,9 +105,29 @@ export function createDeployer({ ssh, projects, secrets, emit }) {
       }
       entry.after = await read(run, commands.commit(project))
     },
-    install: async (run, project) => step(run, commands.install(project, await read(run, commands.manager(project)))),
-    prisma: async (run, project) => step(run, commands.prisma(project, await read(run, commands.manager(project)))),
-    build: async (run, project) => step(run, commands.build(project, await read(run, commands.manager(project)))),
+    async install(run, project) {
+      const found = await packages(run, project)
+      const script = commands.install(project, found)
+      if (found.tool !== 'npm') return step(run, script)
+      await retrying(
+        run,
+        script,
+        /ERESOLVE/,
+        'The packages disagree about versions. Installing again with --legacy-peer-deps.',
+        commands.install(project, found, ' --legacy-peer-deps'),
+      )
+    },
+    prisma: async (run, project) => step(run, commands.prisma(project, await packages(run, project))),
+    async build(run, project) {
+      const found = await packages(run, project)
+      await retrying(
+        run,
+        commands.build(project, found),
+        /heap out of memory/,
+        'Node ran out of memory. Building again with more.',
+        commands.build(project, found, { moreMemory: true }),
+      )
+    },
     compose: (run, project) => step(run, commands.compose(project)),
     restart: (run, project) => step(run, commands.restart(project)),
     nginx: (run) => step(run, commands.reloadNginx, { sudo: true }),
@@ -119,6 +158,8 @@ export function createDeployer({ ssh, projects, secrets, emit }) {
         await actions[id](run, project, entry, options)
       } catch (error) {
         failure = error
+        const cause = error.code === 'COMMAND_FAILED' && explain(error.tail ?? '')
+        if (cause) failure = Object.assign(new CscError(error.code, cause), { localChanges: error.localChanges })
       }
       run.send({ type: 'step', projectId: project.id, step: id, state: failure ? 'failed' : 'done' })
       if (failure) break

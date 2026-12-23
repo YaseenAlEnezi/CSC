@@ -75,6 +75,9 @@ nothing on the server, and of a `.env` file only the `PORT` number is read. A se
 has vps-pilot's `~/.vps-pilot.json` can also be imported from there. A deploy runs, in order:
 database backup, `git pull --ff-only`, install, Prisma generate and `migrate deploy`,
 build, `pm2 restart`, `nginx -t` and reload. It stops at the first failure.
+Before the first step it checks that the tools and the PM2 process are there. In a monorepo
+the install runs at the top of the workspace with its own package manager, and a failed
+build puts the previous `.next` or `dist` folder back.
 
 The Nginx tab works with `sites-available` and `sites-enabled` (Debian and Ubuntu). A change
 that fails `nginx -t` is undone.

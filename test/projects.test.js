@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { credentials, dump, LOCAL_CHANGES, shellPath } from '../src/main/features/projects/commands.js'
 import { stepsOf } from '../src/main/features/projects/deploy.js'
+import { explain } from '../src/main/features/projects/explain.js'
 import { parseConfig } from '../src/main/features/projects/import.js'
 import { createProjects } from '../src/main/store/projects.js'
 import { projectFields } from '../src/main/features/projects/validate.js'
@@ -37,10 +38,10 @@ describe('project fields', () => {
 describe('deploy scripts', () => {
   it('runs only the steps a project uses', () => {
     const ids = (change) => stepsOf(projectFields({ ...base, ...change })).map((step) => step.id)
-    expect(ids({ pm2Name: '' })).toEqual(['pull', 'install'])
+    expect(ids({ pm2Name: '' })).toEqual(['check', 'pull', 'install'])
     expect(
       ids({ build: true, prisma: true, nginx: true, backup: { type: 'mysql', database: 'shop' } }),
-    ).toEqual(['backup', 'pull', 'install', 'prisma', 'build', 'restart', 'nginx'])
+    ).toEqual(['check', 'backup', 'pull', 'install', 'prisma', 'build', 'restart', 'nginx'])
   })
 
   it('never puts the database password in a command', () => {
@@ -59,6 +60,22 @@ describe('deploy scripts', () => {
   it('knows when local changes block a pull', () => {
     expect(LOCAL_CHANGES.test('error: Your local changes to the following files would be overwritten by merge:')).toBe(true)
     expect(LOCAL_CHANGES.test('fatal: Not possible to fast-forward, aborting.')).toBe(false)
+  })
+})
+
+describe('what went wrong', () => {
+  it.each([
+    ['csc: PM2 has no process called api.', 'PM2 has no process called api.'],
+    ['error: Environment variable not found: DATABASE_URL.', 'DATABASE_URL is missing'],
+    ['Error: P3009 migrate found failed migrations', 'migrate resolve'],
+    ['fatal: Could not read from remote repository.', 'deploy key'],
+    ['npm error code ENOSPC', 'disk is full'],
+  ])('explains %s', (output, sentence) => {
+    expect(explain(output)).toContain(sentence)
+  })
+
+  it('says nothing about output it does not know', () => {
+    expect(explain('something odd')).toBeNull()
   })
 })
 
