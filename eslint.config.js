@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 export default [
-  { ignores: ['out/', 'dist/', 'node_modules/', 'landing/'] },
+  { ignores: ['out/', 'dist/', 'node_modules/', 'landing/dist/'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,mjs,jsx}'],
@@ -15,11 +15,11 @@ export default [
     },
   },
   {
-    files: ['src/renderer/**/*.{js,jsx}', 'src/preload/**/*.js'],
+    files: ['src/renderer/**/*.{js,jsx}', 'src/preload/**/*.js', 'landing/src/**/*.{js,jsx}'],
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    files: ['src/renderer/**/*.{js,jsx}'],
+    files: ['src/renderer/**/*.{js,jsx}', 'landing/src/**/*.{js,jsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },

@@ -1,0 +1,19 @@
+{
+  "name": "csc-landing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --ssr src/prerender.jsx --outDir node_modules/.prerender && node prerender.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "~19.3.1",
+    "react-dom": "~19.3.1",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "~6.3.1",
+    "vite": "~8.4.3"
+  }
+}

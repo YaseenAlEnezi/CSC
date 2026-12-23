@@ -76,7 +76,7 @@ src/main       Electron main process: window, IPC, stores, SSH, one folder per f
 src/preload    exposes window.csc, nothing else
 src/shared     channel names and error codes
 src/renderer   React: app shell, shared components (ui/), one folder per screen
-landing        the website: static files, no build step, not part of the app or its installers
+landing        the website: its own small React project, not part of the app or its installers
 ```
 
 ### Adding a feature operation
@@ -107,6 +107,15 @@ that fails `nginx -t` is undone.
 
 ## Landing page
 
-`landing/` is the website. Open `landing/index.html` in a browser to see it, and copy the
-folder to any web server to publish it. On a new release, change the version, file names and
-sizes near `const base=` in `index.html`, and the version under the main title.
+`landing/` is the website, in React with Vite. It has its own packages, so run these inside it:
+
+```sh
+cd landing
+npm install
+npm run dev     # work on it
+npm run build   # makes landing/dist
+```
+
+To publish it, copy what is **inside `landing/dist`** to the web server. They are static files
+and work at any address. Nothing has to change for a new release of CSC: the page reads the
+latest one from GitHub.
