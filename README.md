@@ -9,16 +9,14 @@ services, Docker, PM2, Nginx, files, logs and a terminal. The plan it was built 
 
 ## Install
 
-Get the installers from the **Installers** workflow (Actions tab, *Run workflow*, or push a
-tag such as `v0.1.0`). Each run keeps them for one day. You can also build the ones for your
-own system with `npm run dist`; they land in `dist/`.
+Download the files from the [latest release](https://github.com/YaseenAlEnezi/CSC/releases/latest).
 
 The builds are not signed with a paid certificate, so macOS and Windows warn on first open.
 
 | System | File | First open |
 |---|---|---|
-| macOS | `.dmg` (`arm64` for Apple Silicon, `x64` for Intel) | Drag CSC to Applications and open it. When macOS blocks it, go to System Settings, Privacy & Security, and press **Open Anyway**. |
-| Windows | `.exe` | On "Windows protected your PC", press **More info**, then **Run anyway**. |
+| macOS | `.zip` (`arm64` for Apple Silicon, `x64` for Intel) | Unzip, move CSC to Applications, then run `xattr -dr com.apple.quarantine /Applications/CSC.app` once. |
+| Windows | `.zip` (unzip and run `CSC.exe`) | On "Windows protected your PC", press **More info**, then **Run anyway**. |
 | Debian, Ubuntu | `.deb` | `sudo apt install ./CSC-*.deb`, then run `csc` or open it from the menu. |
 | Other Linux | `.AppImage` | `chmod +x CSC-*.AppImage`, then run it. |
 
@@ -27,6 +25,21 @@ the AppImage launcher then starts the app **without** it.
 
 On Linux, saving passwords needs a keyring (GNOME Keyring or KWallet). Without one CSC keeps
 them only until it closes.
+
+## Publish a new version
+
+From your Mac, on an up-to-date `main`:
+
+```sh
+npm run release              # 0.1.0 -> 0.1.1
+npm run release -- minor     # 0.1.0 -> 0.2.0
+npm run release -- --dry-run # build only
+```
+
+It raises the version, checks that the app starts, builds the files for macOS, Windows and
+Linux, commits and pushes the version, and publishes the GitHub release. It needs the GitHub
+CLI once (`brew install gh`, then `gh auth login`). If an upload is cut off, run it again and
+it continues. The landing page picks up the new release by itself.
 
 ## Run it
 

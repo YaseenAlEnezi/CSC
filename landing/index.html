@@ -215,7 +215,7 @@ footer p{color:var(--dim);font-size:15px}
       <h1 data-en="All your servers in one place">كل سيرفراتك بمكان واحد</h1>
       <p class="lead" data-en="CSC is a desktop app that connects to your Linux servers over SSH. See how they are doing, deploy your projects, edit files, and open a terminal only when you want one.">CSC تطبيق على جهازك يتصل بسيرفرات Linux مالتك عن طريق SSH. تشوف حالتها، تسوي Deploy لمشاريعك، تعدّل ملفاتها، وتفتح التيرمنال بس وقت ما تريده.</p>
       <div class="cta"><a class="btn main" href="#download" data-en="Download CSC">نزّل CSC</a><a class="btn ghost" href="#app" data-en="Try it here">جرّبه هنا</a></div>
-      <p class="ver" data-en="v0.1.0 for macOS, Windows and Linux">الإصدار v0.1.0 لأنظمة macOS و Windows و Linux</p>
+      <p class="ver" data-en="For macOS, Windows and Linux">لأنظمة macOS و Windows و Linux</p>
     </div>
     <div class="stage" id="stage"></div>
   </div>
@@ -397,21 +397,30 @@ async function run(bad){
 $('#go').onclick=()=>run(false);$('#fail').onclick=()=>run(true);
 
 /* ---------- download ---------- */
-const base='https://github.com/YaseenAlEnezi/CSC/releases/download/v0.1.0/CSC-0.1.0-';
+/* The files and the version come from the latest GitHub release, so this page does not
+   change when a new one is published. Until that answers, the links go to the releases page. */
+const releases='https://github.com/YaseenAlEnezi/CSC/releases/latest';
+let latest=null;
+const asset=end=>latest?.assets.find(a=>a.name.endsWith(end));
 const OS={
- macOS:{f:[['Apple Silicon','mac-arm64.zip',117],['Intel','mac-x64.zip',123]],ar:'فك الضغط وانقل CSC لمجلد Applications. التطبيق ما موقّع بشهادة Apple، فشغّل هذا الأمر مرة وحدة قبل ما تفتحه:',en:'Unzip it and move CSC to Applications. The app is not signed with an Apple certificate, so run this once before opening it:',c:'xattr -dr com.apple.quarantine /Applications/CSC.app'},
- Windows:{f:[['Windows x64','win-x64.zip',148]],ar:'فك الضغط وشغّل CSC.exe. إذا طلع تحذير «Windows protected your PC» اضغط More info وبعدها Run anyway، لأن التطبيق ما موقّع.',en:'Unzip it and run CSC.exe. If "Windows protected your PC" appears, press More info, then Run anyway. It appears because the app is not signed.'},
- Linux:{f:[['Debian, Ubuntu','linux-amd64.deb',98],['AppImage','linux-x86_64.AppImage',114]],ar:'على Ubuntu استخدم ملف <code>.deb</code> ونصّبه بهذا الأمر:',en:'On Ubuntu use the .deb file and install it with:',c:'sudo apt install ./CSC-0.1.0-linux-amd64.deb'}};
+ macOS:{f:[['Apple Silicon','mac-arm64.zip'],['Intel','mac-x64.zip']],ar:'فك الضغط وانقل CSC لمجلد Applications. التطبيق ما موقّع بشهادة Apple، فشغّل هذا الأمر مرة وحدة قبل ما تفتحه:',en:'Unzip it and move CSC to Applications. The app is not signed with an Apple certificate, so run this once before opening it:',c:'xattr -dr com.apple.quarantine /Applications/CSC.app'},
+ Windows:{f:[['Windows x64','win-x64.zip']],ar:'فك الضغط وشغّل CSC.exe. إذا طلع تحذير «Windows protected your PC» اضغط More info وبعدها Run anyway، لأن التطبيق ما موقّع.',en:'Unzip it and run CSC.exe. If "Windows protected your PC" appears, press More info, then Run anyway. It appears because the app is not signed.'},
+ Linux:{f:[['Debian, Ubuntu','linux-amd64.deb'],['AppImage','linux-x86_64.AppImage']],ar:'على Ubuntu استخدم ملف <code>.deb</code> ونصّبه بهذا الأمر:',en:'On Ubuntu use the .deb file and install it with:',c:'sudo apt install ./CSC-*-linux-amd64.deb'}};
 const ua=navigator.userAgent;let os=/Windows/.test(ua)?'Windows':/Linux/.test(ua)&&!/Android/.test(ua)?'Linux':'macOS';
 function drawOS(){
   $('#os').innerHTML=Object.keys(OS).map(o=>`<button type="button" role="tab" aria-selected="${o===os}" data-o="${o}">${o}</button>`).join('');
   const o=OS[os];
-  $('#files').innerHTML=o.f.map(f=>`<a dir="ltr" href="${base+f[1]}"><span><b>${f[0]}</b><span class="mono">.${f[1].split('.').pop()}, ${f[2]} MB</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#down"/></svg></a>`).join('');
+  $('#files').innerHTML=o.f.map(([name,end])=>{const a=asset(end);return `<a dir="ltr" href="${a?a.browser_download_url:releases}"><span><b>${name}</b><span class="mono">.${end.split('.').pop()}${a?`, ${Math.round(a.size/1048576)} MB`:''}</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#down"/></svg></a>`}).join('');
   $('#how').innerHTML=`<h3>${L('أول مرة تفتحه','Opening it the first time')}</h3><p>${L(o.ar,o.en)}</p>`+(o.c?`<div class="cmd"><code>${o.c}</code><button type="button" id="copy">${L('نسخ','Copy')}</button></div>`:'');
   if(o.c)$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(o.c);b.textContent=L('انتسخ','Copied')}catch{getSelection().selectAllChildren($('.cmd code'));b.textContent=L('محدّد','Selected')}};
 }
 $('#os').onclick=e=>{const b=e.target.closest('button');if(b){os=b.dataset.o;drawOS();$('#os [aria-selected=true]').focus({preventScroll:true})}};
 onLang.push(drawOS);
+fetch('https://api.github.com/repos/YaseenAlEnezi/CSC/releases/latest').then(r=>r.ok?r.json():null).then(r=>{
+  if(!r)return;latest=r;
+  const v=$('.ver');v.dataset.ar=`الإصدار ${r.tag_name} لأنظمة macOS و Windows و Linux`;v.dataset.en=`${r.tag_name} for macOS, Windows and Linux`;
+  v.textContent=L(v.dataset.ar,v.dataset.en);drawOS();
+}).catch(()=>{});
 
 /* ---------- cables ---------- */
 const lit=$('#lit');let len=0;
