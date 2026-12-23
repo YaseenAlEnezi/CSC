@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Container, Play, RefreshCw, RotateCw, ScrollText, Square, Trash2 } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
@@ -38,11 +38,9 @@ function DockerScreen({ server, active }) {
   const enabled = connected && active
   const toast = useToast()
 
-  const loadList = useCallback(() => call('docker:list', { serverId: server.id }), [server.id])
-  const loadStats = useCallback(() => call('docker:stats', { serverId: server.id }), [server.id])
-  const list = useResource(loadList, { enabled, every: 5000 })
+  const list = useResource('docker:list', server.id, { enabled, every: 5000 })
   // Waits for the list, so that both do not ask for the sudo password.
-  const stats = useResource(loadStats, { enabled: enabled && list.data !== null, every: 10000 })
+  const stats = useResource('docker:stats', server.id, { enabled: enabled && list.data !== null, every: 10000 })
 
   const [query, setQuery] = useState('')
   const [pending, setPending] = useState(null)

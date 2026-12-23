@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Activity, Play, RefreshCw, RotateCw, Save, ScrollText, Square, Zap } from 'lucide-react'
 import { call } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
@@ -33,8 +33,7 @@ function PM2Screen({ server, active }) {
   const { statusOf } = useConnection()
   const connected = statusOf(server.id).state === 'connected'
   const toast = useToast()
-  const load = useCallback(() => call('pm2:list', { serverId: server.id }), [server.id])
-  const list = useResource(load, { enabled: connected && active, every: 5000 })
+  const list = useResource('pm2:list', server.id, { enabled: connected && active, every: 5000 })
 
   const [pending, setPending] = useState(null)
   const [busy, setBusy] = useState(false)

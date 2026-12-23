@@ -6,7 +6,7 @@ import { Button, EmptyState, ErrorState, Loading, Mark, StatusBadge, useToast } 
 import { Warnings } from '../overview/index.jsx'
 import { Ring } from '../overview/Meter.jsx'
 import { usePoll } from '../overview/usePoll.js'
-import { useCables } from './cables.js'
+import { Flow, useCables } from './cables.jsx'
 import './home.css'
 
 /** Every server, plugged into this computer. A connected one has a live cable. */
@@ -64,10 +64,10 @@ function Servers({ servers, onAdd }) {
           {drawn.map((cable) => (
             <g key={cable.id} data-state={cable.state}>
               <path d={cable.path} />
-              <path className="flow" d={cable.path} pathLength="100" />
             </g>
           ))}
         </svg>
+        {drawn.map((cable) => cable.state === 'connected' && <Flow key={cable.id} path={cable.path} />)}
         <div className="hub" ref={hubRef} data-live={live > 0 || undefined}>
           <Mark size={46} />
         </div>
@@ -133,7 +133,7 @@ function Usage({ data }) {
   const disk = data && [...data.disks].sort((a, b) => b.percent - a.percent)[0]
   return (
     <div className="server-card-usage">
-      <Ring name="CPU" value={data?.cpu.percent} />
+      <Ring name="CPU" value={data?.cpu.percent ?? undefined} />
       <Ring name="Memory" value={data?.memory.percent} />
       <Ring name="Disk" value={disk?.percent} />
     </div>

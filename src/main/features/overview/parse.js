@@ -40,9 +40,11 @@ function cpuTimes(lines = []) {
 
 const percent = (part, whole) => (whole > 0 ? Math.min(100, Math.max(0, (part / whole) * 100)) : 0)
 
-function cpuUsage(found) {
-  const before = cpuTimes(found.stat1)
-  const after = cpuTimes(found.stat2)
+/** `percent` and `ticks` are null when there is no earlier reading to compare with. */
+function cpuUsage(found, earlier) {
+  const after = cpuTimes(found.stat)
+  if (!earlier) return { percent: null, cores: after.cores, ticks: null }
+  const before = cpuTimes(earlier.stat)
   const elapsed = after.total - before.total
   return {
     percent: percent(elapsed - (after.idle - before.idle), elapsed),
@@ -53,6 +55,27 @@ function cpuUsage(found) {
 }
 
 const uptimeOf = (lines = []) => Number(lines[0]?.split(' ')[0]) || 0
+
+const SHORTEST_SECONDS = 0.5
+const LONGEST_SECONDS = 30
+const bootOf = (lines = []) => lines.find((line) => line.startsWith('btime '))
+
+/**
+ * Keeps each server's last counters, and gives the ones a new reading is compared with:
+ * `null` when there are none, or when they are too old, or from before a restart.
+ */
+export function createCounters() {
+  const kept = new Map()
+  return function earlierThan(serverId, { stat, clock, net, tasks }) {
+    const earlier = kept.get(serverId) ?? null
+    const seconds = earlier && uptimeOf(clock) - uptimeOf(earlier.clock)
+    const comparable = earlier && bootOf(stat) === bootOf(earlier.stat) && seconds >= 0
+    // Two readings at almost the same moment say nothing: the next one uses the older.
+    if (comparable && seconds < SHORTEST_SECONDS) return null
+    kept.set(serverId, { stat, clock, net, tasks })
+    return comparable && seconds <= LONGEST_SECONDS ? earlier : null
+  }
+}
 
 export function memory(lines = []) {
   const kb = {}
@@ -113,10 +136,11 @@ function networkBytes(lines = []) {
   return { received, sent }
 }
 
-function network(found) {
-  const seconds = uptimeOf(found.clock2) - uptimeOf(found.clock1) || 1
-  const before = networkBytes(found.net1)
-  const after = networkBytes(found.net2)
+function network(found, earlier) {
+  if (!earlier) return { received: null, sent: null }
+  const seconds = uptimeOf(found.clock) - uptimeOf(earlier.clock) || 1
+  const before = networkBytes(earlier.net)
+  const after = networkBytes(found.net)
   return {
     received: Math.max(0, after.received - before.received) / seconds,
     sent: Math.max(0, after.sent - before.sent) / seconds,
@@ -140,10 +164,10 @@ function tasks(lines = []) {
   return found
 }
 
-/** The busiest processes by CPU and by memory, measured over the same second, as `top` does. */
-function processes(found, ticks) {
-  const before = tasks(found.tasks1)
-  const after = tasks(found.tasks2)
+/** The busiest processes by CPU and by memory, measured since the earlier reading, as `top` does. */
+function processes(found, earlier, ticks) {
+  const before = tasks(earlier?.tasks)
+  const after = tasks(found.tasks)
   const self = Number(found.self?.[0])
   const all = []
   for (const line of found.ps ?? []) {
@@ -153,15 +177,15 @@ function processes(found, ticks) {
     const task = after.get(pid)
     // Leave out this reading's own shell and commands.
     if (!task || pid === self || task.parent === self) continue
-    const earlier = before.get(pid)
-    const used = earlier?.started === task.started ? task.ticks - earlier.ticks : 0
+    const last = before.get(pid)
+    const used = last?.started === task.started ? task.ticks - last.ticks : 0
     all.push({
       pid,
       user: match[2],
       name: task.name,
       command: match[4].slice(0, COMMAND_LENGTH),
       memory: Number(match[3]) * 1024,
-      cpu: ticks > 0 ? Math.max(0, (used / ticks) * 100) : 0,
+      cpu: ticks === null ? null : ticks > 0 ? Math.max(0, (used / ticks) * 100) : 0,
     })
   }
   const busiest = (key) => [...all].sort((a, b) => b[key] - a[key] || b.memory - a.memory).slice(0, PROCESSES_KEPT)
@@ -197,22 +221,29 @@ function osName(lines = []) {
   return line?.slice('PRETTY_NAME='.length).replace(/^["']|["']$/g, '') || 'Linux'
 }
 
-/** What a server card on the home screen shows. */
-export function parseSummary(text) {
+/**
+ * What a server card on the home screen shows. `earlierOf` gives the counters to compare
+ * with. Without them the rates are null and `measuring` is true.
+ */
+export function parseSummary(text, earlierOf = () => null) {
   const found = sections(text)
-  const cpu = cpuUsage(found)
+  const earlier = earlierOf(found)
+  const cpu = cpuUsage(found, earlier)
   return {
+    measuring: !earlier,
     cpu: { percent: cpu.percent, cores: cpu.cores },
     memory: memory(found.memory),
     disks: disks(found.disks),
   }
 }
 
-export function parseOverview(text) {
+export function parseOverview(text, earlierOf = () => null) {
   const found = sections(text)
-  const cpu = cpuUsage(found)
+  const earlier = earlierOf(found)
+  const cpu = cpuUsage(found, earlier)
   const [kernel = '', hostname = '', architecture = ''] = found.system ?? []
   return {
+    measuring: !earlier,
     system: {
       os: osName(found.os),
       kernel,
@@ -224,9 +255,9 @@ export function parseOverview(text) {
     memory: memory(found.memory),
     disks: disks(found.disks),
     load: (found.load?.[0] ?? '').split(' ').slice(0, 3).map(Number),
-    uptime: uptimeOf(found.clock2),
-    network: network(found),
-    processes: processes(found, cpu.ticks),
+    uptime: uptimeOf(found.clock),
+    network: network(found, earlier),
+    processes: processes(found, earlier, cpu.ticks),
     ports: ports(found.ports),
   }
 }

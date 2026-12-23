@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Globe, Pencil, Plus, Power, PowerOff, RefreshCw } from 'lucide-react'
 import { call } from '../../app/api.js'
+import { keepAnswer, lastAnswer } from '../../app/cache.js'
 import { useConnection } from '../../app/connection.jsx'
 import {
   Button,
@@ -23,7 +24,7 @@ function NginxScreen({ server, params, active }) {
   const { statusOf } = useConnection()
   const connected = statusOf(server.id).state === 'connected'
   const toast = useToast()
-  const [sites, setSites] = useState(null)
+  const [sites, setSites] = useState(() => lastAnswer(server.id, 'nginx:list'))
   const [error, setError] = useState(null)
   const [editing, setEditing] = useState(() => (params?.site ? { ...params.site, isNew: true } : null))
   const [pending, setPending] = useState(null)
@@ -31,7 +32,9 @@ function NginxScreen({ server, params, active }) {
 
   const reload = useCallback(async () => {
     try {
-      setSites(await call('nginx:list', { serverId: server.id }))
+      const next = await call('nginx:list', { serverId: server.id })
+      keepAnswer(server.id, 'nginx:list', next)
+      setSites(next)
       setError(null)
     } catch (failure) {
       setError(failure)

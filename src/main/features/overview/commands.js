@@ -1,19 +1,9 @@
 // The scripts that read a server's health. Everything comes from one run each, so that
 // a refresh costs one SSH session. Sections start with a line "@@name".
 
-// The counters that rates are worked out from, taken twice a second apart.
-const sample = (number, { tasks }) =>
-  [
-    `echo @@stat${number}; cat /proc/stat`,
-    `echo @@clock${number}; cat /proc/uptime`,
-    ...(tasks
-      ? [
-          `echo @@net${number}; cat /proc/net/dev`,
-          // A process can end while cat reads the list.
-          `echo @@tasks${number}; cat /proc/[0-9]*/stat 2>/dev/null`,
-        ]
-      : []),
-  ].join('\n')
+// The counters that rates are worked out from. Each reading takes them once, and is
+// compared with the reading before it, so that no reading has to wait.
+const COUNTERS = 'echo @@stat; cat /proc/stat\necho @@clock; cat /proc/uptime'
 
 const MEMORY = 'echo @@memory; cat /proc/meminfo'
 
@@ -25,9 +15,10 @@ const DISKS = [
 ].join('\n')
 
 export const OVERVIEW_SCRIPT = [
-  sample(1, { tasks: true }),
-  'sleep 1',
-  sample(2, { tasks: true }),
+  COUNTERS,
+  'echo @@net; cat /proc/net/dev',
+  // A process can end while cat reads the list.
+  'echo @@tasks; cat /proc/[0-9]*/stat 2>/dev/null',
   MEMORY,
   'echo @@load; cat /proc/loadavg',
   'echo @@system; uname -sr; uname -n; uname -m',
@@ -43,9 +34,7 @@ export const OVERVIEW_SCRIPT = [
 ].join('\n')
 
 export const SUMMARY_SCRIPT = [
-  sample(1, { tasks: false }),
-  'sleep 1',
-  sample(2, { tasks: false }),
+  COUNTERS,
   MEMORY,
   DISKS,
   'true',

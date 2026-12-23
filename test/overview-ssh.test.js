@@ -42,6 +42,13 @@ describe.skipIf(process.platform !== 'linux' || !SSHD)('reading a server over SS
     expect(data.ports.some((port) => port.port === sshd.port)).toBe(true)
     expect(data.processes.length).toBeGreaterThan(0)
     expect(data.uptime).toBeGreaterThan(0)
+    expect(data).toMatchObject({ measuring: true, cpu: { percent: null } })
+
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    const next = await handlers['overview:read']({ serverId: 'one' })
+    expect(next.measuring).toBe(false)
+    expect(next.cpu.percent).toBeGreaterThanOrEqual(0)
+    expect(next.network.received).toBeGreaterThanOrEqual(0)
   })
 
   it('reads the summary for the home screen', async () => {

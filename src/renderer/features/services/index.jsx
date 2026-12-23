@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Cog, Play, Power, PowerOff, RefreshCw, RotateCw, ScrollText, Square } from 'lucide-react'
 import { call } from '../../app/api.js'
+import { keepAnswer, lastAnswer } from '../../app/cache.js'
 import { useConnection } from '../../app/connection.jsx'
 import { useNavigation } from '../../app/navigation.jsx'
 import {
@@ -36,7 +37,7 @@ function ServicesScreen({ server }) {
 function ServiceList({ server }) {
   const { openServer } = useNavigation()
   const toast = useToast()
-  const [data, setData] = useState(null)
+  const [data, setData] = useState(() => lastAnswer(server.id, 'services:list'))
   const [error, setError] = useState(null)
   const [filter, setFilter] = useState('all')
   const [busy, setBusy] = useState(null)
@@ -49,6 +50,7 @@ function ServiceList({ server }) {
     try {
       const next = await call('services:list', { serverId: server.id })
       if (mine !== request.current) return
+      keepAnswer(server.id, 'services:list', next)
       setData(next)
       setError(null)
     } catch (problem) {

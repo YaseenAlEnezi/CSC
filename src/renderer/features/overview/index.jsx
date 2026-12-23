@@ -67,6 +67,9 @@ const NETWORK = [
   { key: 'sent', name: 'Out', tone: 'out' },
 ]
 const speed = (value) => `${bytes(value)}/s`
+// Rates are null until a second reading gives them.
+const rate = (value, format) => (value === null ? '–' : format(value))
+const cpuShare = (value) => `${value.toFixed(1)}%`
 
 function Readings({ data, history }) {
   const { system, cpu, memory, network, load, uptime } = data
@@ -93,7 +96,7 @@ function Readings({ data, history }) {
       <div className="stats">
         <Stat
           title="CPU"
-          value={percent(cpu.percent)}
+          value={rate(cpu.percent, percent)}
           detail={`${cpu.cores} ${cpu.cores === 1 ? 'core' : 'cores'}`}
         >
           <Trend points={history} series={CPU} format={percent} max={100} />
@@ -109,10 +112,10 @@ function Readings({ data, history }) {
         </Stat>
         <Stat
           title="Network"
-          value={speed(network.received)}
+          value={rate(network.received, speed)}
           detail={
             <span className="legend">
-              <i /> in <i className="legend-out" /> out {speed(network.sent)}
+              <i /> in <i className="legend-out" /> out {rate(network.sent, speed)}
             </span>
           }
         >
@@ -203,7 +206,7 @@ function Processes({ processes }) {
           key: 'cpu',
           header: 'CPU',
           render: (row) => (
-            <Meter label={`CPU of ${row.pid}`} value={row.cpu} text={`${row.cpu.toFixed(1)}%`} />
+            <Meter label={`CPU of ${row.pid}`} value={row.cpu} text={rate(row.cpu, cpuShare)} />
           ),
         },
         { key: 'memory', header: 'Memory', render: (row) => <span className="number">{bytes(row.memory)}</span> },

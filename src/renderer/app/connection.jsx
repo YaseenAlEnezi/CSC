@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { call, subscribe } from './api.js'
+import { forgetAnswers } from './cache.js'
 
 const ConnectionContext = createContext(null)
 const DISCONNECTED = { state: 'disconnected', error: null }
@@ -10,6 +11,7 @@ export function ConnectionProvider({ children }) {
   useEffect(
     () =>
       subscribe('ssh:status', ({ serverId, state, error }) => {
+        if (state !== 'connected') forgetAnswers(serverId)
         setStatuses((previous) => ({ ...previous, [serverId]: { state, error } }))
       }),
     [],

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { disks, memory, parseOverview, parseSummary, ports, sections } from '../src/main/features/overview/parse.js'
+import { createCounters, disks, memory, parseOverview, parseSummary, ports, sections } from '../src/main/features/overview/parse.js'
 
 // Captured from the overview script on Ubuntu 24.04, then trimmed to a few processes.
 const ubuntu = readFileSync(new URL('./fixtures/overview-ubuntu.txt', import.meta.url), 'utf8')
@@ -42,30 +42,61 @@ describe('parseOverview', () => {
   })
 
   it('refuses a server without /proc', () => {
-    expect(() => parseOverview('@@stat1\n@@stat2\n')).toThrow(/Linux/)
+    expect(() => parseOverview('@@stat\n')).toThrow(/Linux/)
   })
 })
 
-it('works out CPU, process and network rates between the two samples', () => {
+describe('rates', () => {
   const task = (ticks) => `7 (my (odd) app) R 1 7 7 0 -1 0 0 0 0 0 ${ticks} 0 0 0 20 0 1 0 500 0 0`
   const net = (received, sent) =>
     [`  eth0: ${received} 0 0 0 0 0 0 0 ${sent} 0`, `docker0: ${received * 9} 0 0 0 0 0 0 0 0 0`].join('\n')
-  const data = parseOverview(
+  const reading = ({ busy, idle, at, received = 0, sent = 0, ticks = 0, boot = 1 }) =>
     [
-      '@@stat1', 'cpu  100 0 0 900 0 0 0 0', 'cpu0 0', 'cpu1 0',
-      '@@stat2', 'cpu  150 0 0 1050 0 0 0 0', 'cpu0 0', 'cpu1 0',
-      '@@clock1', '10.00 0', '@@clock2', '12.00 0',
-      '@@net1', net(1000, 500), '@@net2', net(5000, 1500),
-      '@@tasks1', task(10), '@@tasks2', task(60),
+      '@@stat', `cpu  ${busy} 0 0 ${idle} 0 0 0 0`, 'cpu0 0', 'cpu1 0', `btime ${boot}`,
+      '@@clock', `${at} 0`,
+      '@@net', net(received, sent),
+      '@@tasks', task(ticks),
       '@@ps', '    7 deploy 2048 node خادم.js', '@@not-a-section', '@@memory',
-    ].join('\n'),
-  )
-  expect(data.cpu.percent).toBe(25)
-  expect(data.network).toEqual({ received: 2000, sent: 500 })
-  // 50 of the 100 ticks one core had.
-  expect(data.processes).toEqual([
-    { pid: 7, user: 'deploy', name: 'my (odd) app', command: 'node خادم.js', memory: 2048 * 1024, cpu: 50 },
-  ])
+    ].join('\n')
+  const first = { busy: 100, idle: 900, at: '10.00', received: 1000, sent: 500, ticks: 10 }
+  const second = { busy: 150, idle: 1050, at: '12.00', received: 5000, sent: 1500, ticks: 60 }
+
+  function reader() {
+    const earlierThan = createCounters()
+    return (values, serverId = 'one') => parseOverview(reading(values), (found) => earlierThan(serverId, found))
+  }
+
+  it('come from the reading before', () => {
+    const read = reader()
+    read(first)
+    const data = read(second)
+    expect(data.measuring).toBe(false)
+    expect(data.cpu.percent).toBe(25)
+    expect(data.network).toEqual({ received: 2000, sent: 500 })
+    // 50 of the 100 ticks one core had.
+    expect(data.processes).toEqual([
+      { pid: 7, user: 'deploy', name: 'my (odd) app', command: 'node خادم.js', memory: 2048 * 1024, cpu: 50 },
+    ])
+  })
+
+  it('are null in the first reading of a server', () => {
+    const read = reader()
+    read(first)
+    const data = read(second, 'two')
+    expect(data).toMatchObject({ measuring: true, cpu: { percent: null, cores: 2 }, network: { received: null, sent: null } })
+    expect(data.processes[0]).toMatchObject({ pid: 7, cpu: null })
+  })
+
+  it('are not worked out from a reading of the same moment, too old, or before a restart', () => {
+    const read = reader()
+    read(first)
+    expect(read({ ...second, at: '10.10' }).measuring).toBe(true)
+    // The reading of the same moment did not replace the first one.
+    expect(read(second).cpu.percent).toBe(25)
+    expect(read({ ...second, at: '60.00' }).measuring).toBe(true)
+    expect(read({ ...second, at: '62.00', boot: 2 }).measuring).toBe(true)
+    expect(read({ ...second, at: '5.00', boot: 2 }).measuring).toBe(true)
+  })
 })
 
 it('does not let the process list start a section', () => {

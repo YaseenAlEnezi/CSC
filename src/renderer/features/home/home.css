@@ -3,13 +3,11 @@
 .home-map { position: relative; display: flex; flex-direction: column; align-items: center; gap: 84px; margin-top: -8px; }
 .cables { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .cables path { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; transition: stroke 0.5s; }
-.cables .flow { stroke: none; }
 .cables [data-state='connected'] path { stroke: var(--success-deep); }
 .cables [data-state='connecting'] path { stroke: var(--accent-deep); stroke-dasharray: 3 7; }
 .cables [data-state='error'] path { stroke: rgb(255 156 168 / 55%); stroke-dasharray: 2 8; }
-.cables [data-state='connected'] .flow { stroke: #d8fff0; stroke-width: 3; stroke-dasharray: 5 95; animation: flow 2.6s linear infinite; }
-.cables [data-state] .flow:not([data-state='connected'] *) { stroke: none; }
-@keyframes flow { from { stroke-dashoffset: 5; } to { stroke-dashoffset: -95; } }
+/* The light that travels along a live cable. */
+.flow { position: absolute; top: -1.5px; left: -9px; width: 18px; height: 3px; border-radius: 2px; background: #d8fff0; opacity: 0; pointer-events: none; }
 
 .hub {
   position: relative; display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%;
