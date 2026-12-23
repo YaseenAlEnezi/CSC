@@ -3,6 +3,7 @@ import { House, Pencil } from 'lucide-react'
 import { ConnectionControl, PromptHost } from '../features/connection/index.jsx'
 import Home from '../features/home/index.jsx'
 import { ServerList } from '../features/servers/index.jsx'
+import { UpdateNotice } from '../features/update/index.jsx'
 import { IconButton, Mark } from '../ui/index.js'
 import { useConnection } from './connection.jsx'
 import { useNavigation } from './navigation.jsx'
@@ -38,6 +39,7 @@ export function Shell() {
           editing={editing}
           onEdit={setEditing}
         />
+        <UpdateNotice />
       </aside>
       <main className="content" data-state={server ? statusOf(server.id).state : undefined}>
         {!server && (

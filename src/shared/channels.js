@@ -11,8 +11,9 @@ import * as pm2 from './channels/pm2.js'
 import * as nginx from './channels/nginx.js'
 import * as files from './channels/files.js'
 import * as logs from './channels/logs.js'
+import * as update from './channels/update.js'
 
-const all = [servers, connection, terminal, overview, home, projects, services, docker, pm2, nginx, files, logs]
+const all = [servers, connection, terminal, overview, home, projects, services, docker, pm2, nginx, files, logs, update]
 
 export const INVOKE_CHANNELS = Object.freeze(all.flatMap((feature) => feature.invoke))
 export const EVENT_CHANNELS = Object.freeze(all.flatMap((feature) => feature.events))

@@ -1,0 +1,6 @@
+.update { flex: none; margin-top: auto; padding: 8px 0 10px; }
+.update-card { display: grid; gap: 8px; margin-bottom: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--wash); }
+.update-card p { margin: 0; }
+.update-card progress { width: 100%; accent-color: var(--accent); }
+.update-version { display: block; width: 100%; padding: 2px 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-align: start; cursor: pointer; }
+.update-version:hover { color: var(--text); }

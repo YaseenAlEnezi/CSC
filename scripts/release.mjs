@@ -5,10 +5,16 @@
 //   npm run release -- --dry-run build only; nothing is committed, pushed or published
 //   add --skip-test to build without the launch test
 //
+// Installed Macs update themselves only to releases signed with ~/.csc-release-key.pem, which
+// the first release creates. Keep a copy of it somewhere safe.
+//
 // If an upload is cut off, run `npm run release` again: it continues the unfinished release
 // and uploads only the files that are missing.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { PUBLIC_KEY_FILE, manifest, releaseKey } from './sign.mjs'
 
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -35,6 +41,7 @@ function fail(message) {
   process.exit(1)
 }
 const step = (message) => console.log(`\n▸ ${message}`)
+const keyFile = join(homedir(), '.csc-release-key.pem')
 const version = () => JSON.parse(readFileSync('package.json', 'utf8')).version
 
 // The builds, and the files each one leaves in dist/. The Mac files can only be signed on a Mac.
@@ -90,6 +97,15 @@ function notes(v) {
 `
 }
 
+/** The release key, or stops with the reason. */
+function key() {
+  try {
+    return releaseKey(keyFile)
+  } catch (error) {
+    return fail(error.message)
+  }
+}
+
 /** Uploads what the draft does not have yet, one file at a time, then publishes it. */
 function upload(v) {
   const tag = `v${v}`
@@ -103,6 +119,10 @@ function upload(v) {
     step(`Uploading ${label}`)
     run('gh', ['release', 'upload', tag, file, '--clobber'])
   })
+  // Last, so that installed copies never see a list whose files are not there yet.
+  writeFileSync('dist/update.json', manifest(v, key()))
+  step('Uploading update.json')
+  run('gh', ['release', 'upload', tag, 'dist/update.json', '--clobber'])
   run('gh', ['release', 'edit', tag, '--draft=false', '--latest'])
   console.log(`\n✓ CSC ${v} is published.`)
 }
@@ -124,7 +144,7 @@ if (unfinished && unfinished.isDraft) {
   process.exit(0)
 }
 
-const before = ['package.json', 'package-lock.json'].map((file) => [file, readFileSync(file)])
+const before = ['package.json', 'package-lock.json', PUBLIC_KEY_FILE].map((file) => [file, readFileSync(file)])
 const restore = () => before.forEach(([file, content]) => writeFileSync(file, content))
 let committed = false
 process.on('exit', () => {
@@ -133,6 +153,8 @@ process.on('exit', () => {
 
 step('Installing dependencies')
 run('npm', ['ci'])
+// Before the build, because the public half goes into the app.
+if (!dryRun) key()
 run('npm', ['version', bump, '--no-git-tag-version'])
 const next = version()
 if (!dryRun && release(next)) fail(`v${next} already exists on GitHub. Choose another version.`)
@@ -155,7 +177,7 @@ if (dryRun) {
 
 const body = notes(next)
 step('Saving the version on main')
-run('git', ['commit', '--quiet', '-m', `Release v${next}`, 'package.json', 'package-lock.json'])
+run('git', ['commit', '--quiet', '-m', `Release v${next}`, ...before.map(([file]) => file)])
 committed = true
 run('git', ['push', '--quiet', 'origin', 'main'])
 const commit = read('git', ['rev-parse', 'HEAD'])

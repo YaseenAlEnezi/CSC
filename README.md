@@ -41,6 +41,16 @@ Linux, commits and pushes the version, and publishes the GitHub release. It need
 CLI once (`brew install gh`, then `gh auth login`). If an upload is cut off, run it again and
 it continues. The landing page picks up the new release by itself.
 
+### Updates
+
+An installed copy looks for a new release when it opens and every six hours. On macOS,
+**Update** downloads it, checks it and restarts into it. On Windows and Linux the button opens
+the download page. Versions 0.1.0 and 0.1.1 cannot do this, so install the next one by hand.
+
+The first release creates `~/.csc-release-key.pem` and puts its public half in the app. Macs
+install only what is signed with it, so **keep a copy of that file**: without it, everyone has
+to install the next version by hand.
+
 ## Run it
 
 Needs Node.js 22.12 or newer.
