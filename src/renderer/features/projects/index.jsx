@@ -7,6 +7,7 @@ import { Button, ConfirmDialog, Dialog, EmptyState, ErrorState, StatusBadge, Tab
 import { DeployView } from './DeployView.jsx'
 import { DiscoverDialog } from './DiscoverDialog.jsx'
 import { GroupForm } from './GroupForm.jsx'
+import { Pm2Select } from './Pm2Select.jsx'
 import { ProjectForm } from './ProjectForm.jsx'
 import { useDeploy } from './useDeploy.js'
 import '../docker/docker.css'
@@ -78,6 +79,25 @@ function ProjectsScreen({ server, active }) {
 
   const deploy = useDeploy(server.id, reload)
 
+  // The names PM2 has, with their status. `problem` says why there are none.
+  const [pm2, setPm2] = useState({ processes: new Map(), problem: null })
+  const readPm2 = useCallback(async () => {
+    try {
+      const result = await call('pm2:list', { serverId: server.id })
+      setPm2({
+        processes: new Map(result.processes.map((item) => [item.name, item.status])),
+        problem: result.running ? null : 'PM2 is not running for this user on the server.',
+      })
+    } catch (failure) {
+      setPm2({ processes: new Map(), problem: failure.message })
+    }
+  }, [server.id])
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (active && connected) readPm2()
+  }, [active, connected, readPm2])
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (active) reload()
@@ -143,7 +163,22 @@ function ProjectsScreen({ server, active }) {
     },
     { key: 'port', header: 'Port' },
     { key: 'branch', header: 'Branch' },
-    { key: 'pm2Name', header: 'PM2' },
+    {
+      key: 'pm2Name',
+      header: 'PM2',
+      render: (project) => (
+        <Pm2Select
+          project={project}
+          processes={pm2.processes}
+          onChange={(pm2Name) =>
+            attempt(async () => {
+              await call('projects:save', { serverId: server.id, project: { ...project, pm2Name } })
+              await reload()
+            })
+          }
+        />
+      ),
+    },
     {
       key: 'last',
       header: 'Last deploy',
@@ -226,6 +261,7 @@ function ProjectsScreen({ server, active }) {
           </Button>
         </div>
       </div>
+      {pm2.problem && <p className="muted">{pm2.problem}</p>}
       {data.groups.map((group) => (
         <div key={group.id} className="toolbar">
           <strong dir="auto">{group.name}</strong>

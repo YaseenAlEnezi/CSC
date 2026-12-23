@@ -9,12 +9,16 @@ export function Listbox({ id, ref, options, active, selected, onHover, onPick })
     document.getElementById(optionId(id, active))?.scrollIntoView({ block: 'nearest' })
   }, [id, active])
 
+  // An array means that several options can be chosen.
+  const multiple = Array.isArray(selected)
+  const isSelected = (value) => (multiple ? selected.includes(value) : value === selected)
   return (
     <ul
       id={id}
       ref={ref}
       className="listbox"
       role="listbox"
+      aria-multiselectable={multiple || undefined}
       popover="manual"
       // Keeps focus on the control while the list is clicked or scrolled.
       onMouseDown={(event) => event.preventDefault()}
@@ -24,7 +28,7 @@ export function Listbox({ id, ref, options, active, selected, onHover, onPick })
           key={option.value}
           id={optionId(id, index)}
           role="option"
-          aria-selected={option.value === selected}
+          aria-selected={isSelected(option.value)}
           data-active={index === active || undefined}
           dir="auto"
           onPointerMove={() => onHover(index)}
@@ -35,7 +39,7 @@ export function Listbox({ id, ref, options, active, selected, onHover, onPick })
           }}
         >
           <span>{option.label}</span>
-          {option.value === selected && <Check size={14} aria-hidden />}
+          {isSelected(option.value) && <Check size={14} aria-hidden />}
         </li>
       ))}
     </ul>

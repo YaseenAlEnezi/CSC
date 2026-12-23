@@ -9,3 +9,4 @@
 .found .about { min-width: 0; overflow-wrap: anywhere; }
 .pm2-picker { margin: 0 0 10px; padding: 0; border: 0; }
 .pm2-picker legend { margin-bottom: 8px; padding: 0; }
+.pm2-select { width: 190px; height: 30px; font-size: 12px; }
