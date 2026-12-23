@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Dialog, Input, Select } from '../../ui/index.js'
+import { Pm2Picker } from './Pm2Picker.jsx'
 
 const TYPES = [
   { value: 'node', label: 'Node / Express' },
@@ -37,7 +38,7 @@ function Check({ label, ...rest }) {
 }
 
 /** Adds or edits one project. `onSave(project, password)` throws to keep the dialog open. */
-export function ProjectForm({ project, canPersist, onSave, onClose }) {
+export function ProjectForm({ serverId, project, canPersist, onSave, onClose }) {
   const [value, setValue] = useState(() => ({ ...NEW, ...project, port: project?.port ?? '' }))
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
@@ -78,7 +79,7 @@ export function ProjectForm({ project, canPersist, onSave, onClose }) {
         <Input label="Name" value={value.name} onChange={set('name')} autoFocus />
         <Input label="Folder on the server" placeholder="/var/www/app" value={value.folder} onChange={set('folder')} />
         <Select label="Type" options={TYPES} value={value.type} onChange={set('type')} />
-        <Input label="PM2 names, separated by commas (empty to skip the restart)" value={value.pm2Name} onChange={set('pm2Name')} />
+        <Pm2Picker serverId={serverId} value={value.pm2Name} onChange={(pm2Name) => setValue((now) => ({ ...now, pm2Name }))} />
         <Input label="Git branch" value={value.branch} onChange={set('branch')} />
         <Input label="Port" inputMode="numeric" value={value.port} onChange={set('port')} />
         <Check label="Run the build script" checked={value.build} onChange={set('build')} />

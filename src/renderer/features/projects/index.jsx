@@ -264,6 +264,7 @@ function ProjectsScreen({ server, active }) {
       )}
       {dialog?.kind === 'edit' && (
         <ProjectForm
+          serverId={server.id}
           project={dialog.project}
           canPersist={data.canPersist}
           onClose={close}

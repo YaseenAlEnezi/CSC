@@ -99,6 +99,26 @@ describe('project discovery', () => {
     expect(unplaced(found, [])).toEqual(['shop', 'shop-worker', 'api'])
   })
 
+  it('gives a monorepo process to the app folder its server works in', () => {
+    const list = JSON.stringify([{ name: 'admin', pid: 10, pm2_env: { status: 'online', pm_cwd: '/home/u/mono', pm_exec_path: '/usr/bin/pnpm' } }])
+    const found = parseScan(`@@csc home
+/home/u
+@@csc pm2
+${list}
+@@csc listen
+LISTEN 0 511 *:3001 *:* users:(("next-server",pid=12,fd=18))
+@@csc tree
+ 11 10
+ 12 11
+@@csc cwd
+12 /home/u/mono/apps/admin
+`)
+    const folders = foldersOf(found, [])
+    const output = folders.map((folder, i) => `@@csc dir ${i}\n${info(folder)}`).join('')
+    const projects = assemble(found, [], parseInspect(output, folders))
+    expect(projects).toMatchObject([{ folder: '/home/u/mono/apps/admin', pm2Name: 'admin', port: 3001 }])
+  })
+
   it('restarts every process, and installs nothing for static and Docker projects', () => {
     const project = projectFields({ name: 'a', folder: '/srv/a', type: 'node', pm2Name: 'api,worker' })
     expect(restart(project)).toContain("pm2 restart 'api' --update-env && pm2 restart 'worker' --update-env")

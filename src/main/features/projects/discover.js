@@ -151,22 +151,12 @@ export function listening(text) {
   return byPid
 }
 
-/** A process often starts another one that listens, as `npm start` does. */
-function portsUnder(pid, children, byPid) {
-  const found = new Set()
-  const queue = pid ? [pid] : []
-  const seen = new Set(queue)
-  while (queue.length) {
-    const next = queue.pop()
-    for (const port of byPid.get(next) ?? []) found.add(port)
-    for (const child of children.get(next) ?? []) {
-      if (!seen.has(child)) {
-        seen.add(child)
-        queue.push(child)
-      }
-    }
-  }
-  return [...found].sort((a, b) => a - b)
+/** A process often starts others, and one of those listens, as `npm start` does. */
+function treeOf(pid, children) {
+  const seen = new Set(pid ? [pid] : [])
+  // A Set can be added to while it is walked.
+  for (const next of seen) for (const child of children.get(next) ?? []) seen.add(child)
+  return [...seen]
 }
 
 /** An Nginx file as nested directives: `{ words, block }`. */
@@ -261,12 +251,13 @@ export function parseScan(output) {
     const folder =
       item.served ??
       (generic(item.cwd, home) && script ? script.slice(0, script.lastIndexOf('/')) || '/' : item.cwd)
-    const listens = item.online ? portsUnder(item.pid, children, byPid) : []
-    return { ...item, folder, listens }
+    const pids = item.online ? treeOf(item.pid, children) : []
+    const listens = [...new Set(pids.flatMap((pid) => [...(byPid.get(pid) ?? [])]))].sort((a, b) => a - b)
+    return { ...item, folder, pids, listens }
   })
   const running = (text.cwd ?? '').split('\n').flatMap((line) => {
     const [, pid, folder] = /^(\d+) (\/.*)$/.exec(line) ?? []
-    return folder && !generic(folder, home) ? [{ folder, listens: [...(byPid.get(Number(pid)) ?? [])] }] : []
+    return folder && !generic(folder, home) ? [{ pid: Number(pid), folder, listens: [...(byPid.get(Number(pid)) ?? [])] }] : []
   })
   const web = sites(configs)
   const files = (text.files ?? '')
@@ -360,14 +351,21 @@ export function assemble(found, docker, described) {
   }
 
   for (const item of found.processes) {
-    const project = at(item.folder, 'PM2')
-    if (!project) continue
-    if (PM2_NAME.test(item.name) && !/^(all|\d+)$/.test(item.name) && !project.pm2.includes(item.name)) {
-      project.pm2.push(item.name)
+    // In a monorepo PM2 often starts in the top folder, while the process that
+    // listens works in the app's own folder. That folder is the project.
+    const own = found.running.filter(
+      (each) => item.pids.includes(each.pid) && inside(each.folder, item.folder ?? '') && described.get(each.folder)?.marked,
+    )
+    for (const { folder, listens } of own.length ? own : [{ folder: item.folder, listens: item.listens }]) {
+      const project = at(folder, 'PM2')
+      if (!project) continue
+      if (PM2_NAME.test(item.name) && !/^(all|\d+)$/.test(item.name) && !project.pm2.includes(item.name)) {
+        project.pm2.push(item.name)
+      }
+      project.listens.push(...listens)
+      if (item.port && !own.length) project.envPorts.push(item.port)
+      project.running ||= item.online
     }
-    project.listens.push(...item.listens)
-    if (item.port) project.envPorts.push(item.port)
-    project.running ||= item.online
   }
   for (const item of docker) {
     const project = item.folder && at(item.folder, 'Docker')

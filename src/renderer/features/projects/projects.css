@@ -7,3 +7,5 @@
 .found label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
 .found input { margin-top: 2px; }
 .found .about { min-width: 0; overflow-wrap: anywhere; }
+.pm2-picker { margin: 0 0 10px; padding: 0; border: 0; }
+.pm2-picker legend { margin-bottom: 8px; padding: 0; }
