@@ -1,7 +1,7 @@
 {
   "name": "csc",
   "productName": "CSC",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Central Server Control: manage your Linux servers over SSH from one desktop app.",
   "author": "Yaseen AlEnezi",
   "homepage": "https://github.com/YaseenAlEnezi/CSC",
