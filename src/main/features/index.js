@@ -2,6 +2,7 @@ import * as terminal from './terminal/index.js'
 import * as overview from './overview/index.js'
 import * as home from './home/index.js'
 import * as projects from './projects/index.js'
+import * as actions from './actions/index.js'
 import * as services from './services/index.js'
 import * as docker from './docker/index.js'
 import * as pm2 from './pm2/index.js'
@@ -13,7 +14,7 @@ import * as update from './update/index.js'
 import * as ssh from '../ssh/ipc.js'
 import * as servers from '../store/servers.ipc.js'
 
-const features = [servers, ssh, terminal, overview, home, projects, services, docker, pm2, nginx, files, logs, termius, update]
+const features = [servers, ssh, terminal, overview, home, projects, actions, services, docker, pm2, nginx, files, logs, termius, update]
 
 /** @param {{ ipc: any, stores: any, ssh: any }} context */
 export function registerFeatures(context) {

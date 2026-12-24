@@ -1,0 +1,28 @@
+.action-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.action-card { padding: 16px 16px 12px; gap: 12px; }
+.action-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.action-top h3 { min-width: 0; overflow-wrap: anywhere; }
+.action-last { display: flex; align-items: center; gap: 8px; flex: none; font-size: 12px; }
+.action-card ol { flex: 1; margin: 0; padding: 10px 12px; list-style: none; background: var(--well); border: 1px solid var(--border); border-radius: 11px; font: 12px/1.8 var(--mono); color: #d5d1e6; }
+.action-card p { margin: -6px 0 0; font-size: 12px; }
+.action-tools { display: flex; align-items: center; gap: 2px; }
+
+.action-form { width: min(640px, 94vw); }
+.step-list { display: grid; gap: 7px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.step-list legend { padding: 0 0 8px; color: var(--muted); font-size: 12px; }
+.step-list > .button { justify-self: start; }
+.step-row { display: flex; align-items: center; gap: 4px; }
+.step-row .order { flex: none; margin-right: 6px; }
+.step-row .control { flex: 1; }
+.action-preview { max-height: 40vh; overflow: auto; margin: 0 0 8px; padding: 12px 14px; background: var(--well); border: 1px solid var(--border); border-radius: 11px; font: 12px/1.8 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.run-steps { display: block; flex-shrink: 0; max-height: 35%; overflow: auto; margin: 0; padding: 8px 0; list-style: none; }
+.run-steps li { display: flex; align-items: center; gap: 10px; padding: 5px 16px; color: var(--muted); }
+.run-steps code { font: 12px/1.6 var(--mono); overflow-wrap: anywhere; }
+.run-node { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--well); font-size: 11px; }
+.run-steps [data-state='done'] .run-node { background: var(--success-deep); border-color: var(--success-deep); color: #04150f; }
+.run-steps [data-state='running'] { color: var(--text); background: var(--wash); }
+.run-steps [data-state='running'] .run-node { border-color: var(--accent-deep); color: var(--accent); }
+.run-steps [data-state='running'] svg { animation: turn 0.9s linear infinite; }
+.run-steps [data-state='failed'] { color: var(--danger); }
+.run-steps [data-state='failed'] .run-node { background: var(--danger); border-color: var(--danger); color: #2a0a10; }

@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { createActions } from './actions.js'
 import { createJsonStore } from './json-store.js'
 import { createProjects } from './projects.js'
 import { createSecrets } from './secrets.js'
@@ -18,6 +19,7 @@ export function createStores(directory) {
     directory,
     servers: createServers(file('servers.json')),
     projects: createProjects(file('projects.json')),
+    actions: createActions(file('actions.json')),
     secrets: createSecrets(file('secrets.json')),
     settings: createJsonStore({
       file: file('settings.json'),

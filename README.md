@@ -3,7 +3,8 @@
 A desktop app to manage your Linux servers over SSH from one place. All data stays on
 your computer, and nothing is installed on the servers.
 
-It saves your servers, connects to them and has screens for the overview, projects,
+It saves your servers, connects to them and has screens for the overview, projects, quick actions (saved commands
+you run with one click),
 services, Docker, PM2, Nginx, files, logs and a terminal. The plan it was built from is in
 [docs/PLAN.md](docs/PLAN.md).
 

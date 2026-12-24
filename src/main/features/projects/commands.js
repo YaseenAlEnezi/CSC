@@ -100,7 +100,7 @@ printf '%s\\n%s\\n' "$tool" "$root"`,
 
 // A server often has no pnpm or yarn of its own. Node's corepack fetches them
 // without installing anything for the whole system.
-const fetched = (tool) => `export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+export const fetched = (tool) => `export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 if ! command -v ${tool} >/dev/null 2>&1; then
   if command -v corepack >/dev/null 2>&1; then ${tool}() { corepack ${tool} "$@"; }
   else ${tool}() { npx --yes ${tool} "$@"; }

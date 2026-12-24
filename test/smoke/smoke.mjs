@@ -49,8 +49,8 @@ try {
 
   await page.getByRole('navigation', { name: 'Servers' }).getByRole('button').click()
   const tabs = page.getByRole('navigation', { name: 'Server sections' }).getByRole('button')
-  assert.equal(await tabs.count(), 9)
-  for (let index = 0; index < 9; index += 1) {
+  assert.equal(await tabs.count(), 10)
+  for (let index = 0; index < 10; index += 1) {
     const label = (await tabs.nth(index).innerText()).trim()
     await tabs.nth(index).click()
     await page.getByRole('heading', { name: label, level: 2 }).waitFor()
