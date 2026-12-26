@@ -67,7 +67,7 @@ try {
   await page.getByRole('button', { name: 'AI access' }).click()
   await page.getByRole('heading', { name: 'AI access', level: 1 }).waitFor()
   await page.getByRole('checkbox', { name: 'Off' }).click()
-  await page.getByRole('group', { name: /AI access to/ }).getByRole('button', { name: 'Read', exact: true }).click()
+  await page.getByRole('group', { name: /AI access to/ }).getByRole('button', { name: 'Read and act' }).click()
   await page.getByRole('button', { name: 'Add Cursor or other' }).click()
   const settings = JSON.parse(await page.locator('.ai-code').innerText()).mcpServers.csc
   await page.getByRole('button', { name: 'Done' }).click()
@@ -77,10 +77,23 @@ try {
     assert.ok((await ai.listTools()).tools.some((tool) => tool.name === 'list_servers'))
     const listed = await ai.callTool({ name: 'list_servers', arguments: {} })
     assert.match(listed.content[0].text, /سيرفر التجربة/)
+
+    // A change waits for the person in the window.
+    const asking = ai.callTool({
+      name: 'run_command',
+      arguments: { server_id: 'demo', command: 'cd /var/www/shop\ngit pull && pm2 restart shop', sudo: true },
+    })
+    const question = page.getByRole('dialog', { name: 'Run a command as root' })
+    await question.getByRole('button', { name: 'Allow once' }).waitFor()
+    await page.waitForTimeout(900)
+    await shot(page, 'ai-approval')
+    await question.getByRole('button', { name: 'Deny' }).click()
+    assert.match((await asking).content[0].text, /"state": "denied"/)
   } finally {
     await ai.close()
   }
   await page.getByText('list_servers').waitFor()
+  await page.getByRole('heading', { name: 'Changes asked for' }).waitFor()
   await shot(page, 'ai-access')
 
   const refused = await page.evaluate(() => window.csc.invoke('shell:run', {}))

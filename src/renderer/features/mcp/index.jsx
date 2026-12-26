@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Square, Trash2 } from 'lucide-react'
 import { call, subscribe } from '../../app/api.js'
 import { useServers } from '../../app/servers.jsx'
 import {
@@ -10,6 +10,7 @@ import {
   IconButton,
   Loading,
   Segmented,
+  StatusBadge,
   Table,
   ago,
   dateTime,
@@ -28,6 +29,38 @@ const APPS = [
   { kind: 'other', label: 'Cursor or other' },
 ]
 
+const STATE_NAMES = { waiting_for_approval: 'waiting', success: 'done' }
+const STATE_TONES = { waiting_for_approval: 'info', running: 'info', success: 'success', failed: 'danger' }
+const FAILED = ['failed', 'denied', 'expired']
+
+/** What a change printed, read again while it runs. */
+function RunOutput({ id, onClose }) {
+  const [found, setFound] = useState(null)
+  const live = !found || found.state === 'running' || found.state === 'waiting_for_approval'
+
+  useEffect(() => {
+    let current = true
+    const read = () =>
+      call('mcp:run', { id }).then(
+        (next) => current && setFound(next),
+        () => {},
+      )
+    read()
+    const timer = live ? setInterval(read, 1000) : null
+    return () => {
+      current = false
+      clearInterval(timer)
+    }
+  }, [id, live])
+
+  return (
+    <Dialog open title={found?.title ?? 'Output'} onClose={onClose} actions={<Button onClick={onClose}>Close</Button>}>
+      {found?.message && <p dir="auto">{found.message}</p>}
+      <pre className="ai-code">{found?.output || 'No output.'}</pre>
+    </Dialog>
+  )
+}
+
 /** Which AI apps on this computer may use which servers. */
 export default function AiAccess() {
   const [state, setState] = useState(null)
@@ -36,6 +69,7 @@ export default function AiAccess() {
   const toast = useToast()
   const [setup, setSetup] = useState(null)
   const [removing, setRemoving] = useState(null)
+  const [viewing, setViewing] = useState(null)
 
   const reload = useCallback(
     () =>
@@ -171,6 +205,47 @@ export default function AiAccess() {
         )}
       </section>
 
+      {state.runs.length > 0 && (
+        <Table
+          title="Changes asked for"
+          searchLabel="Search changes"
+          rows={state.runs}
+          rowKey={(row) => row.id}
+          note="Since CSC opened."
+          columns={[
+            { key: 'app', header: 'App' },
+            { key: 'server', header: 'Server' },
+            { key: 'title', header: 'What' },
+            {
+              key: 'state',
+              header: 'State',
+              render: (row) => <StatusBadge tone={STATE_TONES[row.state]}>{STATE_NAMES[row.state] ?? row.state}</StatusBadge>,
+            },
+            {
+              key: 'actions',
+              header: '',
+              end: true,
+              render: (row) => (
+                <div className="actions">
+                  <Button variant="soft" compact onClick={() => setViewing(row.id)}>
+                    Output
+                  </Button>
+                  {(row.state === 'running' || row.state === 'waiting_for_approval') && (
+                    <IconButton
+                      icon={Square}
+                      variant="destructive"
+                      label="Cancel"
+                      target={row.title}
+                      onClick={() => run('mcp:cancel-run', { id: row.id })}
+                    />
+                  )}
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
+
       <Table
         title="Activity"
         searchLabel="Search activity"
@@ -195,11 +270,16 @@ export default function AiAccess() {
           {
             key: 'result',
             header: 'Result',
-            render: (entry) => <span className={entry.result === 'ok' ? 'muted' : 'danger'}>{entry.result}</span>,
+            render: (entry) => (
+              <span className={FAILED.includes(entry.result) ? 'danger' : 'muted'}>
+                {STATE_NAMES[entry.result] ?? entry.result}
+              </span>
+            ),
           },
         ]}
       />
 
+      {viewing && <RunOutput id={viewing} onClose={() => setViewing(null)} />}
       <Setup setup={setup} onClose={() => setSetup(null)} />
       <ConfirmDialog
         open={Boolean(removing)}

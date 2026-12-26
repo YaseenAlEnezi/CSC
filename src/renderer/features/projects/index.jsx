@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FolderPlus, FolderSearch, Globe, History as HistoryIcon, Layers, Pencil, Plus, Rocket, Trash2 } from 'lucide-react'
-import { call } from '../../app/api.js'
+import { call, subscribe } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
 import { useNavigation } from '../../app/navigation.jsx'
 import {
@@ -91,6 +91,15 @@ function ProjectsScreen({ server, active }) {
   }, [server.id])
 
   const deploy = useDeploy(server.id, reload)
+
+  // A deploy started by an AI shows here too, though its output is under AI access.
+  useEffect(
+    () =>
+      subscribe('projects:event', (event) => {
+        if (event.serverId === server.id && (event.type === 'project' || event.type === 'end')) reload()
+      }),
+    [server.id, reload],
+  )
 
   // The names PM2 has, with their status. `problem` says why there are none.
   const [pm2, setPm2] = useState({ processes: new Map(), problem: null })

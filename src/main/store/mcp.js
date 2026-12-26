@@ -21,6 +21,9 @@ export function createMcpStores(file, logFile) {
       list: async () => (await log.read()).calls,
       /** Newest first. */
       add: (call) => log.update(({ calls }) => ({ calls: [call, ...calls].slice(0, LOG_KEPT) })),
+      /** For a run, whose end comes after its line was written. */
+      setResult: (id, result) =>
+        log.update(({ calls }) => ({ calls: calls.map((call) => (call.id === id ? { ...call, result } : call)) })),
     },
   }
 }

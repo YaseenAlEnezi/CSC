@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bot, House, Pencil } from 'lucide-react'
 import { ConnectionControl, PromptHost } from '../features/connection/index.jsx'
 import Home from '../features/home/index.jsx'
+import { ApprovalHost } from '../features/mcp/ApprovalHost.jsx'
 import AiAccess from '../features/mcp/index.jsx'
 import { ServerList } from '../features/servers/index.jsx'
 import { UpdateNotice } from '../features/update/index.jsx'
@@ -87,6 +88,7 @@ export function Shell() {
         )}
         <Screens servers={servers} location={location} />
       </main>
+      <ApprovalHost />
       <PromptHost />
     </div>
   )

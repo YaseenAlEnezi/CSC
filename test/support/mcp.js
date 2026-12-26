@@ -16,7 +16,7 @@ import { makeKey, startSshd } from './sshd.js'
 
 const bridge = fileURLToPath(new URL('../../src/mcp/bridge.js', import.meta.url))
 
-export async function startCsc({ env, deadlineMs } = {}) {
+export async function startCsc({ env, deadlineMs, nginxRoot } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'csc-mcp-'))
   const key = makeKey(join(directory, 'key'))
   const sshd = await startSshd({ authorized: [key], env })
@@ -41,7 +41,9 @@ export async function startCsc({ env, deadlineMs } = {}) {
     version: '0.0.0',
   }
   const ui = { ensureWindow: async () => {}, attention: (title, body) => attention.push(body) }
-  const { mcp } = registerFeatures({ ipc, stores, ssh, ui, host, deadlineMs })
+  // Nginx's folder is moved aside, and no test needs sudo.
+  const nginx = nginxRoot ? { root: nginxRoot, sudo: false } : {}
+  const { mcp } = registerFeatures({ ipc, stores, ssh, ui, host, deadlineMs, ...nginx })
 
   /** As the window calls it. */
   const invoke = async (channel, payload) => {

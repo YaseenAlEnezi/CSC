@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Copy, Pencil, Play, Plus, Trash2, Zap } from 'lucide-react'
-import { call } from '../../app/api.js'
+import { call, subscribe } from '../../app/api.js'
 import { useConnection } from '../../app/connection.jsx'
 import {
   ago,
@@ -44,6 +44,15 @@ function ActionsScreen({ server, active }) {
   }, [server.id])
 
   const { run, start, cancel, close: closeRun } = useActionRun(server.id, reload)
+
+  // An AI can run an action too.
+  useEffect(
+    () =>
+      subscribe('actions:event', (event) => {
+        if (event.serverId === server.id && event.type === 'end') reload()
+      }),
+    [server.id, reload],
+  )
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

@@ -4,3 +4,8 @@
   margin: 0 0 8px; max-height: 260px; overflow: auto; padding: 12px 14px; background: var(--well); border: 1px solid var(--border);
   border-radius: 11px; font: 12px/1.65 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; direction: ltr; text-align: left; user-select: text;
 }
+.ai-approval { width: min(640px, 94vw); }
+.ai-approval .facts { display: block; margin-bottom: 12px; }
+.ai-approval .facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 16px; padding: 2px 0; }
+.ai-code-label { margin: 12px 0 6px; color: var(--muted); font-size: 12px; }
+.ai-code-sudo { border-color: var(--danger); }
