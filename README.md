@@ -5,7 +5,8 @@ your computer, and nothing is installed on the servers.
 
 It saves your servers, connects to them and has screens for the overview, projects, quick actions (saved commands
 you run with one click),
-services, Docker, PM2, Nginx, files, logs and a terminal. The plan it was built from is in
+services, Docker, PM2, Nginx, files, logs and a terminal. AI apps on your computer can use it too
+([AI access](#ai-access)). The plan it was built from is in
 [docs/PLAN.md](docs/PLAN.md).
 
 ## Install
@@ -106,6 +107,39 @@ build puts the previous `.next` or `dist` folder back.
 
 The Nginx tab works with `sites-available` and `sites-enabled` (Debian and Ubuntu). A change
 that fails `nginx -t` is undone.
+
+## AI access
+
+Claude Code, Claude Desktop, Cursor and other AI apps **on the same computer** can use CSC
+through MCP. It is off until you turn it on under **AI access** in the sidebar, and CSC must
+be open.
+
+1. Turn it on.
+2. Choose what AI may do with each server: **Off** (the default), **Read**, or **Read and act**.
+3. Press **Add** for your app. For Claude Code, run the copied command once. Claude Desktop is
+   set up for you (restart it). For Cursor and others, paste the settings.
+
+| With | The AI can |
+|---|---|
+| Read | See the server's state, saved projects, processes, containers, services, sites, Quick Actions and the last lines of logs |
+| Read and act | Also ask to deploy, start, stop or restart, run a Quick Action, save a project, create an Nginx site and run a command |
+
+Every change waits for you in the CSC window, which shows exactly what will run. For deploys,
+process controls and Quick Actions you can allow the same thing until CSC closes. Commands, new
+projects and new sites are asked about every time. A question nobody answers expires after
+5 minutes.
+
+The AI never receives saved passwords or keys, and there is no tool to read files or to add or
+edit servers. Output is cleaned of the secrets CSC knows and of common secret patterns, but a
+log or command can print one in a form nobody expects, and what the AI reads goes to the
+company that runs it.
+
+Cloud AI (claude.ai in a browser, phone apps, cloud sessions) cannot reach CSC: that would
+need a door from the internet to your servers. On Linux use the `.deb`, not the AppImage,
+whose path changes on every start. On macOS, move CSC to Applications first.
+
+Checked on Linux, with the source and the packaged app. Not yet tried on macOS or Windows, or
+with Claude Desktop or Cursor themselves.
 
 ## Landing page
 

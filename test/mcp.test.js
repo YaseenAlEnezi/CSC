@@ -41,10 +41,10 @@ describe('cleaning output', () => {
   it('keeps the end of long output, within the size of a result', async () => {
     const long = Array.from({ length: 5000 }, (_, index) => `line ${index}`).join('\n')
     expect(tail(long, 100)).toContain('line 4999')
-    const text = await format({ output: long }, async (value) => value)
+    const text = format({ output: long }, (value) => value)
     expect(Buffer.byteLength(text)).toBeLessThan(26 * 1024)
     expect(text).toContain('line 4999')
-    const list = await format({ data: { items: Array(5000).fill('x'.repeat(50)) } }, async (value) => value)
+    const list = format({ data: { items: Array(5000).fill('x'.repeat(50)) } }, (value) => value)
     expect(Buffer.byteLength(list)).toBeLessThan(26 * 1024)
     expect(list).toContain('items are not shown')
   })

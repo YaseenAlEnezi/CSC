@@ -15,12 +15,19 @@ const MAX_COMMAND = 8000
 const invalid = (message) => new CscError('INVALID_INPUT', message)
 const asked = (what) => invalid(`${what} changed since this was asked. Ask again.`)
 const yes = (value) => (value ? 'yes' : 'no')
+const CANCELLED = Object.freeze({ state: 'cancelled' })
 
 /**
  * @param {{ call: Function, on: Function, ssh: any, stores: any, connector: any }} context
  *   `call` reaches the allowed channels only, and `on` hears events.
  */
 export function createActs({ call, on, ssh, stores, connector }) {
+  /** Connects if needed. False when the run was cancelled while that took place. */
+  async function ready(run, serverId) {
+    await connector.connect(serverId)
+    return !run.stopped
+  }
+
   /** Starts something that reports by events, and resolves when it ends. */
   function follow(channel, runId, start, onEvent) {
     return new Promise((resolve, reject) => {
@@ -60,6 +67,7 @@ export function createActs({ call, on, ssh, stores, connector }) {
       grant: stash ? null : ['deploy_project', projectId, shown],
       key: [projectId, stash],
       async start(run) {
+        if (!(await ready(run, serverId))) return CANCELLED
         if (JSON.stringify(await stores.projects.get(serverId, projectId)) !== shown) throw asked('The project')
         run.stop = () => call('projects:cancel', { runId: run.id }).catch(() => {})
         return follow(
@@ -95,6 +103,7 @@ export function createActs({ call, on, ssh, stores, connector }) {
       grant: ['run_action', actionId, shown],
       key: [actionId, shown],
       async start(run) {
+        if (!(await ready(run, serverId))) return CANCELLED
         const now = await stores.actions.get(serverId, actionId)
         if (JSON.stringify([now.name, now.steps]) !== shown) throw asked('The action')
         run.stop = () => call('actions:cancel', { runId: run.id }).catch(() => {})
@@ -141,7 +150,7 @@ export function createActs({ call, on, ssh, stores, connector }) {
       grant: ['control_process', kind, found.name, operation],
       key: [kind, found.name, operation],
       async start(run) {
-        await connector.connect(serverId)
+        if (!(await ready(run, serverId))) return CANCELLED
         // PM2 gives ids away again, so the name must still have the same one.
         const now = await processOf(serverId, kind, found.name)
         if (now.name !== found.name || now.same !== found.same) throw asked('The process')
@@ -207,7 +216,7 @@ export function createActs({ call, on, ssh, stores, connector }) {
       grant: null,
       key: [name, content, enable],
       async start(run) {
-        await connector.connect(serverId)
+        if (!(await ready(run, serverId))) return CANCELLED
         await call('nginx:write', { serverId, name, content, hash: null, enable })
         run.append(`Created the site ${name}${enable ? ' and reloaded Nginx' : ''}.\n`)
         return { state: 'success', message: warning }
@@ -230,8 +239,7 @@ export function createActs({ call, on, ssh, stores, connector }) {
       grant: null,
       key: [text, sudo],
       async start(run) {
-        await connector.connect(serverId)
-        if (run.stopped) return { state: 'cancelled' }
+        if (!(await ready(run, serverId))) return CANCELLED
         const marker = `csc-step-${randomBytes(8).toString('hex')}`
         const reader = markerReader(marker, { onText: run.append, onStep() {} })
         return new Promise((resolve) => {

@@ -165,6 +165,8 @@ describe.skipIf(!posix || !SSHD)('changes by AI', () => {
     expect(restarted.text).toContain('"state": "success"')
     expect(await ran()).toContain('pm2 restart 3')
 
+    // A change connects the server itself when needed.
+    await csc.ssh.disconnect(id())
     const action = await csc.invoke('actions:save', { serverId: id(), action: { name: 'Hi', steps: ['echo from-action'] } })
     const done = await change('run_action', { server_id: id(), action_id: action.id })
     expect(done.asked.code.text).toBe('echo from-action')

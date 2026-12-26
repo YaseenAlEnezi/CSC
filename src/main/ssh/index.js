@@ -306,8 +306,8 @@ export function createSsh({
       if (!entry) return 'disconnected'
       return entry.client ? 'connected' : 'connecting'
     },
-    /** `text` with every secret CSC knows for this server replaced. */
-    async redact(serverId, text) {
+    /** A function that replaces every secret CSC knows for this server. */
+    async redactor(serverId) {
       const secretValues = new Set(used.get(serverId))
       const kinds = ['password', 'passphrase', 'sudo']
       const projects = (await stores.projects?.list(serverId))?.projects ?? []
@@ -315,10 +315,10 @@ export function createSsh({
         secretValues.add(await secrets.getSecret(serverId, kind))
       }
       // Longest first, so that one secret inside another does not leave the rest behind.
-      return [...secretValues]
+      const hidden = [...secretValues]
         .filter((value) => typeof value === 'string' && value.length >= 3)
         .sort((a, b) => b.length - a.length)
-        .reduce((result, value) => result.replaceAll(value, '[hidden]'), String(text))
+      return (text) => hidden.reduce((result, value) => result.replaceAll(value, '[hidden]'), String(text))
     },
     /** Drops what a prompt remembered, so that a password saved since then is the one used. */
     forgetPassword(serverId) {

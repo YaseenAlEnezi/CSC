@@ -1,4 +1,5 @@
 // IPC operations of AI access, and the answers to what AI apps ask through the bridge.
+import { stripVTControlCharacters } from 'node:util'
 import { CscError } from '../../../shared/errors.js'
 import { TOOLS } from '../../../shared/mcp/tools.js'
 import { createAccess } from './access.js'
@@ -86,7 +87,7 @@ export function register({ ipc, stores, ssh, ui, host, deadlineMs = 45_000, expi
   async function note(app, tool, args, result, { id, target } = {}) {
     const server = args.server_id ? await stores.servers.getServer(args.server_id) : null
     let what = target ?? [args.kind, args.source, args.name].filter(Boolean).join(' ')
-    if (args.server_id) what = scrub(await ssh.redact(args.server_id, what))
+    if (args.server_id) what = scrub((await ssh.redactor(args.server_id))(what))
     await stores.mcpLog.add({
       id,
       time: new Date().toISOString(),
@@ -100,7 +101,7 @@ export function register({ ipc, stores, ssh, ui, host, deadlineMs = 45_000, expi
   }
 
   /** What an AI app is told about a run. */
-  function view(run) {
+  async function view(run) {
     const data = {
       run_id: run.id,
       state: run.state,
@@ -111,7 +112,7 @@ export function register({ ipc, stores, ssh, ui, host, deadlineMs = 45_000, expi
       ...(!FINAL.includes(run.state) && connector.asked(run.serverId) ? { waiting: WAITING } : {}),
     }
     const started = run.state !== 'waiting_for_approval' && run.state !== 'denied'
-    return format({ data, output: started ? run.output : undefined }, (text) => ssh.redact(run.serverId, text))
+    return format({ data, output: started ? run.output : undefined }, await ssh.redactor(run.serverId))
   }
 
   async function ownRun(app, id) {
@@ -153,7 +154,7 @@ export function register({ ipc, stores, ssh, ui, host, deadlineMs = 45_000, expi
   }
 
   async function answer(app, tool, args, connection) {
-    if (tool === 'list_servers') return format(await listServers(), async (text) => text)
+    if (tool === 'list_servers') return format(await listServers())
     if (tool === 'get_run') {
       const run = await ownRun(app, args.run_id)
       await runs.wait(run, Math.min((args.wait_seconds ?? 0) * 1000, deadlineMs), { anyChange: true })
@@ -176,7 +177,7 @@ export function register({ ipc, stores, ssh, ui, host, deadlineMs = 45_000, expi
       if ((await access.level(serverId)) === 'off') throw new CscError('INVALID_INPUT', NO_SERVER)
       return reads[tool](serverId, args)
     })
-    return format(result, (text) => ssh.redact(serverId, text))
+    return format(result, await ssh.redactor(serverId))
   }
 
   /** One request from the bridge. */
@@ -202,8 +203,8 @@ export function register({ ipc, stores, ssh, ui, host, deadlineMs = 45_000, expi
         return failed('Something went wrong in CSC. See its log.')
       }
       // Error text can quote the server, so it is cleaned like any output.
-      const clean = args.server_id ? (text) => ssh.redact(args.server_id, text) : async (text) => text
-      return failed(await format({ output: undefined, data: { error: error.message }, fromServer: false }, clean))
+      const clean = args.server_id ? await ssh.redactor(args.server_id) : undefined
+      return failed(format({ data: { error: error.message }, fromServer: false }, clean))
     }
   }
 
@@ -289,7 +290,7 @@ export function register({ ipc, stores, ssh, ui, host, deadlineMs = 45_000, expi
   ipc.handle('mcp:answer', ({ id, answer: choice } = {}) => runs.answer(id, choice))
   ipc.handle('mcp:run', ({ id } = {}) => {
     const run = runs.get(id)
-    return run && { id, title: run.title, state: run.state, message: run.message, output: run.output }
+    return run && { id, title: run.title, state: run.state, message: run.message, output: stripVTControlCharacters(run.output) }
   })
   ipc.handle('mcp:cancel-run', ({ id } = {}) => void runs.cancel(id))
 
