@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { createActions } from './actions.js'
 import { createJsonStore } from './json-store.js'
+import { createMcpStores } from './mcp.js'
 import { createProjects } from './projects.js'
 import { createSecrets } from './secrets.js'
 import { createServers } from './servers.js'
@@ -21,6 +22,7 @@ export function createStores(directory) {
     projects: createProjects(file('projects.json')),
     actions: createActions(file('actions.json')),
     secrets: createSecrets(file('secrets.json')),
+    ...createMcpStores(file('mcp.json'), file('mcp-log.json')),
     settings: createJsonStore({
       file: file('settings.json'),
       defaultValue: DEFAULT_SETTINGS,

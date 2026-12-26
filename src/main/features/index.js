@@ -11,12 +11,14 @@ import * as files from './files/index.js'
 import * as logs from './logs/index.js'
 import * as termius from './termius/index.js'
 import * as update from './update/index.js'
+import * as mcp from './mcp/index.js'
 import * as ssh from '../ssh/ipc.js'
 import * as servers from '../store/servers.ipc.js'
 
 const features = [servers, ssh, terminal, overview, home, projects, actions, services, docker, pm2, nginx, files, logs, termius, update]
 
-/** @param {{ ipc: any, stores: any, ssh: any }} context */
+/** @param {{ ipc: any, stores: any, ssh: any, ui?: any, host?: any }} context */
 export function registerFeatures(context) {
   for (const feature of features) feature.register(context)
+  return { mcp: mcp.register(context) }
 }

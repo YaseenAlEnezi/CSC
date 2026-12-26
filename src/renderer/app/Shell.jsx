@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { House, Pencil } from 'lucide-react'
+import { Bot, House, Pencil } from 'lucide-react'
 import { ConnectionControl, PromptHost } from '../features/connection/index.jsx'
 import Home from '../features/home/index.jsx'
+import AiAccess from '../features/mcp/index.jsx'
 import { ServerList } from '../features/servers/index.jsx'
 import { UpdateNotice } from '../features/update/index.jsx'
 import { IconButton, Mark } from '../ui/index.js'
@@ -12,7 +13,7 @@ import { useServers } from './servers.jsx'
 import { TABS } from './registry.js'
 
 export function Shell() {
-  const { location, goHome, openServer } = useNavigation()
+  const { location, goHome, openAi, openServer } = useNavigation()
   const { servers } = useServers()
   const { statusOf } = useConnection()
   // The server dialog: null, or { server } to edit one, or { server: null } to add one.
@@ -28,10 +29,18 @@ export function Shell() {
         <button
           type="button"
           className="sidebar-item"
-          aria-current={server ? undefined : 'page'}
+          aria-current={server || location.tab === 'ai' ? undefined : 'page'}
           onClick={goHome}
         >
           <House size={16} aria-hidden /> Home
+        </button>
+        <button
+          type="button"
+          className="sidebar-item"
+          aria-current={!server && location.tab === 'ai' ? 'page' : undefined}
+          onClick={openAi}
+        >
+          <Bot size={16} aria-hidden /> AI access
         </button>
         <ServerList
           selectedId={server?.id ?? null}
@@ -43,8 +52,8 @@ export function Shell() {
       </aside>
       <main className="content" data-state={server ? statusOf(server.id).state : undefined}>
         {!server && (
-          <ScreenBoundary key="home">
-            <Home onAdd={() => setEditing({ server: null })} />
+          <ScreenBoundary key={location.tab === 'ai' ? 'ai' : 'home'}>
+            {location.tab === 'ai' ? <AiAccess /> : <Home onAdd={() => setEditing({ server: null })} />}
           </ScreenBoundary>
         )}
         {server && (

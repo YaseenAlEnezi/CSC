@@ -24,7 +24,10 @@ function contentSecurityPolicy() {
 }
 
 export default defineConfig({
-  main: {},
+  main: {
+    // The bridge is its own program: the one an AI app starts to reach CSC.
+    build: { rollupOptions: { input: { index: 'src/main/index.js', bridge: 'src/mcp/bridge.js' } } },
+  },
   preload: {
     build: {
       // A sandboxed preload cannot be ESM.

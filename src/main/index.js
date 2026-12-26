@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, session } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu, nativeTheme, Notification, session } from 'electron'
 import { registerFeatures } from './features/index.js'
 import { createIpc } from './ipc.js'
 import { createSsh } from './ssh/index.js'
@@ -33,6 +33,42 @@ function isTrustedSender(event) {
 function send(channel, payload) {
   if (window && !window.isDestroyed()) window.webContents.send(channel, payload)
 }
+
+/** What AI access needs from the window: to open it, and to call for the person. */
+const userInterface = (stores) => ({
+  async ensureWindow() {
+    if (window) return
+    await createWindow(stores)
+    // The page listens for questions once React has drawn it.
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  },
+  attention(title, body) {
+    if (window?.isFocused()) return
+    if (Notification.isSupported()) {
+      const notification = new Notification({ title, body })
+      notification.on('click', () => {
+        window?.show()
+        window?.focus()
+      })
+      notification.show()
+    }
+    app.dock?.bounce('critical')
+    window?.flashFrame(true)
+    window?.once('focus', () => window?.flashFrame(false))
+  },
+})
+
+/** How an AI app starts the bridge, which is CSC's own program run as Node. */
+const bridgeHost = () => ({
+  directory: app.getPath('userData'),
+  command: process.execPath,
+  script: join(app.getAppPath(), 'out/main/bridge.js'),
+  appData: app.getPath('appData'),
+  home: app.getPath('home'),
+  platform: process.platform,
+  appImage: app.isPackaged && Boolean(process.env.APPIMAGE),
+  version: app.getVersion(),
+})
 
 async function createWindow(stores) {
   const { windowSize } = await stores.settings.read()
@@ -105,9 +141,11 @@ app.whenReady().then(async () => {
   const stores = createStores(app.getPath('userData'))
   const ipc = createIpc({ ipcMain, isTrustedSender, send })
   const ssh = createSsh({ stores, emit: ipc.emit })
-  registerFeatures({ ipc, stores, ssh })
+  const { mcp } = registerFeatures({ ipc, stores, ssh, ui: userInterface(stores), host: bridgeHost() })
+  app.on('will-quit', () => mcp.close())
 
   await createWindow(stores)
+  await mcp.start()
   app.on('activate', () => {
     if (!window) createWindow(stores)
   })

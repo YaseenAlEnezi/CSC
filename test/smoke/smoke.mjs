@@ -5,6 +5,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Client } from '@modelcontextprotocol/client'
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio'
 import { _electron as electron } from 'playwright'
 
 // Accepts connections and never speaks, so that a connection attempt stays open.
@@ -60,6 +62,26 @@ try {
   await page.getByRole('button', { name: 'Connect' }).click()
   await page.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('button', { name: 'Connect' }).waitFor()
+
+  // AI access: turn it on, then reach it the way an AI app does, with the program itself.
+  await page.getByRole('button', { name: 'AI access' }).click()
+  await page.getByRole('heading', { name: 'AI access', level: 1 }).waitFor()
+  await page.getByRole('checkbox', { name: 'Off' }).click()
+  await page.getByRole('group', { name: /AI access to/ }).getByRole('button', { name: 'Read', exact: true }).click()
+  await page.getByRole('button', { name: 'Add Cursor or other' }).click()
+  const settings = JSON.parse(await page.locator('.ai-code').innerText()).mcpServers.csc
+  await page.getByRole('button', { name: 'Done' }).click()
+  const ai = new Client({ name: 'csc-smoke', version: '1.0.0' })
+  await ai.connect(new StdioClientTransport({ command: settings.command, args: settings.args, env: settings.env }))
+  try {
+    assert.ok((await ai.listTools()).tools.some((tool) => tool.name === 'list_servers'))
+    const listed = await ai.callTool({ name: 'list_servers', arguments: {} })
+    assert.match(listed.content[0].text, /سيرفر التجربة/)
+  } finally {
+    await ai.close()
+  }
+  await page.getByText('list_servers').waitFor()
+  await shot(page, 'ai-access')
 
   const refused = await page.evaluate(() => window.csc.invoke('shell:run', {}))
   assert.equal(refused.error.code, 'INVALID_INPUT')

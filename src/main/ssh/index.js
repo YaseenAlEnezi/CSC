@@ -42,6 +42,14 @@ export function createSsh({
   // Secrets for this run of the app, used where they cannot be stored safely.
   const memory = new Map()
   const prompts = createPrompts(emit)
+  // Every password and passphrase used since CSC opened, so that output can be cleaned of them.
+  const used = new Map()
+  const remember = (serverId, value) => {
+    if (typeof value !== 'string' || !value) return value
+    if (!used.has(serverId)) used.set(serverId, new Set())
+    used.get(serverId).add(value)
+    return value
+  }
 
   const status = (serverId, state, error = null) => {
     emit('ssh:status', {
@@ -54,8 +62,10 @@ export function createSsh({
   function secretsFor(server) {
     const prefix = `${server.id}\n${server.username}@${hostId(server)}\n${server.keyPath ?? ''}\n`
     return {
-      get: async (kind) => memory.get(prefix + kind) ?? (await secrets.getSecret(server.id, kind)),
+      get: async (kind) =>
+        remember(server.id, memory.get(prefix + kind) ?? (await secrets.getSecret(server.id, kind))),
       async save(kind, value) {
+        remember(server.id, value)
         if (await secrets.canPersist()) await secrets.saveSecret(server.id, kind, value)
         else memory.set(prefix + kind, value)
       },
@@ -64,13 +74,15 @@ export function createSsh({
 
   async function question(server, details) {
     const canPersist = details.canRemember ? await secrets.canPersist() : false
-    return prompts.ask({
+    const answer = await prompts.ask({
       ...details,
       serverId: server.id,
       serverName: server.name,
       target: `${server.username}@${hostId(server)}`,
       canPersist,
     })
+    for (const value of answer.values) remember(server.id, value)
+    return answer
   }
 
   function end(entry, error) {
@@ -288,6 +300,26 @@ export function createSsh({
     stopStream: (streamId) => streams.get(streamId)?.stop(),
     sftp: async (serverId) => sftp(serverId),
     shell: async (serverId, window) => shell(serverId, window),
+    /** `connected`, `connecting` or `disconnected`. */
+    state(serverId) {
+      const entry = connections.get(serverId)
+      if (!entry) return 'disconnected'
+      return entry.client ? 'connected' : 'connecting'
+    },
+    /** `text` with every secret CSC knows for this server replaced. */
+    async redact(serverId, text) {
+      const secretValues = new Set(used.get(serverId))
+      const kinds = ['password', 'passphrase', 'sudo']
+      const projects = (await stores.projects?.list(serverId))?.projects ?? []
+      for (const kind of [...kinds, ...projects.map((project) => `db:${project.id}`)]) {
+        secretValues.add(await secrets.getSecret(serverId, kind))
+      }
+      // Longest first, so that one secret inside another does not leave the rest behind.
+      return [...secretValues]
+        .filter((value) => typeof value === 'string' && value.length >= 3)
+        .sort((a, b) => b.length - a.length)
+        .reduce((result, value) => result.replaceAll(value, '[hidden]'), String(text))
+    },
     /** Drops what a prompt remembered, so that a password saved since then is the one used. */
     forgetPassword(serverId) {
       for (const key of memory.keys()) {
